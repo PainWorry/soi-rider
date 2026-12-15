@@ -30,6 +30,7 @@ button.btn:disabled{opacity:.55;cursor:default}
 .small{font-size:14px;opacity:.8}
 .small a{color:var(--yel)}
 #title{justify-content:flex-start;gap:8px;padding-top:calc(env(safe-area-inset-top) + 28px)}#title h1{font-size:40px}#title p{font-size:15px}#title button.btn{min-height:46px}
+#pauseBtn{position:fixed;top:calc(env(safe-area-inset-top) + 10px);right:calc(env(safe-area-inset-right) + 62px);width:44px;height:44px;border-radius:50%;border:0;background:rgba(0,0,0,.45);color:#fff;font-size:18px;cursor:pointer;z-index:2}
 button.btn.sm{min-width:0;font-size:16px;min-height:46px;padding:8px 16px}
 #skinList{display:grid;gap:10px;width:100%}
 #boardList{margin:0;padding-left:28px;text-align:left;font-size:16px;line-height:1.7;min-width:220px}
@@ -39,6 +40,8 @@ button.btn.sm{min-width:0;font-size:16px;min-height:46px;padding:8px 16px}
 <body>
 <div id="wrap"><canvas id="game"></canvas></div>
 <button id="mute" aria-label="Mute sound">🔊</button>
+<button id="pauseBtn" aria-label="Pause" hidden>⏸</button>
+<div id="pause" class="panel"><div class="card"><h2>Paused</h2><button class="btn" id="resume">Resume</button><button class="btn alt" id="quitRun">Stop run · Main menu</button><p class="small">Stopping does not save the run.</p></div></div>
 
 <div id="title" class="panel on">
   <h1>SOI RIDER</h1>
@@ -224,7 +227,7 @@ cv.addEventListener('pointerup', e => {
 
 // ---------- Panels ----------
 const $ = id => document.getElementById(id);
-function showPanel(id) { ['title', 'result', 'shop', 'board', 'cats'].forEach(p => $(p).classList.toggle('on', p === id)); }
+function showPanel(id) { ['title', 'result', 'shop', 'board', 'cats', 'pause'].forEach(p => $(p).classList.toggle('on', p === id)); $('pauseBtn').hidden = id !== null; }
 // ---------- KUB chain (wallet.js loads only when needed) ----------
 let ticket = null, lastRun = null, savedRun = null;
 const chain = () => import('./wallet.js');
@@ -325,6 +328,13 @@ $('openCats').addEventListener('click', () => { state = 'cats'; showPanel('cats'
 $('closeCats').addEventListener('click', backToTitle);
 try { SoiCats.init({ muted: () => save.muted }); } catch (e) {}
 $('toMenu').addEventListener('click', () => { g = null; backToTitle(); });
+function pauseRun() { if (state !== 'play' || !g || g.over) return; state = 'pause'; showPanel('pause'); }
+function resumeRun() { if (state !== 'pause') return; state = 'play'; showPanel(null); last = performance.now(); }
+$('pauseBtn').addEventListener('pointerdown', e => { e.stopPropagation(); pauseRun(); });
+$('resume').addEventListener('click', resumeRun);
+$('quitRun').addEventListener('click', () => { g = null; backToTitle(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) pauseRun(); });
+addEventListener('keydown', e => { if (e.key === 'Escape' || e.key === 'p') { state === 'pause' ? resumeRun() : pauseRun(); } });
 getTicket();
 function startRun() {
   g = newRun(); g.ticket = ticket; Object.assign(g, MODES[mode]); state = 'play'; showPanel(null); beep(440, 0.08, 'triangle', 0.05);
@@ -335,6 +345,10 @@ function startRun() {
 $('start').addEventListener('click', () => { mode = 'quick'; startRun(); });
 $('startRush').addEventListener('click', () => { mode = 'rush'; startRun(); });
 $('again').addEventListener('click', () => startRun());
+// Store screenshots: ?shot=ride or ?shot=cats opens that screen (no save changes).
+{ const shot = new URLSearchParams(location.search).get('shot');
+  if (shot === 'ride') setTimeout(() => { mode = 'quick'; startRun(); }, 300);
+  if (shot === 'cats') setTimeout(() => $('openCats').click(), 300); }
 $('bestTxt').textContent = save.best ? 'Best: ' + save.best : '';
 
 function endRun(finished) {
@@ -560,7 +574,7 @@ let last = performance.now(), titleScroll = 0;
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
   if (state === 'title' || state === 'shop' || state === 'board' || state === 'cats' || !g) { g = g || newRun(); titleScroll = (titleScroll + 120 * dt) % 80; g.scroll = titleScroll; }
-  update(dt); draw();
+  if (state !== 'pause') update(dt); draw();
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

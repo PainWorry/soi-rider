@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html><head><meta charset="utf-8"><style>
 html,body{margin:0;width:1920px;height:1080px;overflow:hidden;font-family:"Segoe UI",system-ui,sans-serif}
 body{background:repeating-linear-gradient(90deg,#2f2e3a 0 300px,#34333f 300px 600px);position:relative}
@@ -18,8 +18,15 @@ p{position:absolute;left:120px;top:590px;margin:0;width:900px;font-size:50px;fon
 <p>Dodge Bangkok traffic with your cat on your shoulder.</p>
 <div class="tags"><span class="y">KUB Mainnet</span><span>USDT</span><span>Solana</span></div>
 <img class="cat" id="cat" alt="">
-<div class="phone"><iframe src="https://soi-rider.vercel.app/?cover=1"></iframe></div>
+<div class="phone"><img id="fr" style="width:392px;height:932px;display:block"></div>
 <script>
+const q = new URLSearchParams(location.search), s = q.get('s') || '';
+const T = { '': ['SOI<br>RIDER', 'Dodge Bangkok traffic with your cat on your shoulder.'],
+  ride: ['DODGE<br>&amp; GRAB', 'Swipe between 3 lanes. Dodge taxis and tuk-tuks, grab coins, earn near-miss points.'],
+  cats: ['YOUR<br>CAT', 'Add your own cat: PNG face, any name, and its real meow.'],
+  title: ['2 MODES', 'Quick Soi 60 s or Rush Hour 3 min. Save your best on KUB Mainnet.'] }[s];
+document.querySelector('h1').innerHTML = T[0]; document.querySelector('p').textContent = T[1];
+document.getElementById('fr').src = '../artifacts/phone_' + (s || 'title') + '.png';
 // cat face with white background cleared, same as the game
 const i = new Image(); i.onload = () => { const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const x = c.getContext('2d'); x.drawImage(i, 0, 0);
   const d = x.getImageData(0, 0, c.width, c.height), a = d.data, W = c.width, H = c.height, seen = new Uint8Array(W * H), st = [];
