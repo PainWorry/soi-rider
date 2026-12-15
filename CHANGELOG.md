@@ -1,6 +1,7 @@
 # Changelog
 
 ## Slice 6 – Cat buddy (2026-12-15)
+- **Pick one voice clip:** each clip is a chip (🔊 1 · 100%). Tap a chip to highlight it and hear it; Volume, ▶ Listen and 🗑 Delete act only on that clip. Volume is now per clip (new save field `list[].vols[]`, 0.5–4; old `vol` stays as fallback).
 - **Fix: new cat played Kuromi's meows.** Saving while the voice cutter was open (no ✂ Add tapped) saved 0 clips. Save now keeps the selected part. Save note says when no voice is set.
 - **Cat voice volume:** 🔊 slider 50–400% per cat (new save field `list[].vol`, default 1, clamped 0.5–4). Used in game and in ▶ Play preview.
 - **Cat editor fits a phone:** cat grid hides while editing, photo sits next to Round crop/Reset, Start/End sliders side by side, short cutter buttons, card scrolls inside the screen.

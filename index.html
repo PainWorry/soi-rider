@@ -56,9 +56,9 @@ button.btn.sm{min-width:0;font-size:16px;min-height:46px;padding:8px 16px}
 .vSl{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .vBtns{display:grid;grid-template-columns:1fr 1fr 1fr 44px;gap:6px;margin-top:4px}
 .vBtns .btn.sm{padding:0 4px}
-#catAdd label.btn{display:inline-flex;align-items:center;margin:0}.volRow{display:block;margin:4px 0}.volRow input{width:100%;accent-color:#ff4fa3}
+#catAdd label.btn{display:inline-flex;align-items:center;margin:0}.clipList{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:4px 0}.clipChip{font:600 14px system-ui,sans-serif;padding:8px 10px;border-radius:999px;border:2px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff;cursor:pointer}.clipChip.on{border-color:#ffd23f;background:#ffd23f;color:#1b1a22}.clipTools{border:2px solid #ffd23f;border-radius:12px;padding:8px;margin:4px 0}.volRow{display:block;margin:4px 0}.volRow input{width:100%;accent-color:#ff4fa3}
 </style>
-<script>if (!/[?&]ui=old\b/.test(location.search)) document.write('<link rel="stylesheet" href="ui-apple.css?v=8">'); // Apple-style UI is default; ?ui=old shows the old look</script>
+<script>if (!/[?&]ui=old\b/.test(location.search)) document.write('<link rel="stylesheet" href="ui-apple.css?v=9">'); // Apple-style UI is default; ?ui=old shows the old look</script>
 </head>
 <body>
 <div id="wrap"><canvas id="game"></canvas></div>
@@ -105,8 +105,12 @@ button.btn.sm{min-width:0;font-size:16px;min-height:46px;padding:8px 16px}
       <div class="faceRow"><img id="catPreview" alt="New cat face" title="Tap the background to erase it">
         <div class="faceBtns"><button class="btn alt sm" id="catRound" type="button">⭕ Round crop</button><button class="btn alt sm" id="catReset" type="button">↺ Reset</button><p class="small">Tap the picture's background to erase it.</p></div></div>
       <label>Name <input id="catName" maxlength="40" placeholder="Cat name"></label>
-      <p class="small"><span id="catClips"></span> <button class="btn alt sm" id="catClearV" type="button" hidden>🗑 Clear voices</button></p>
-      <label class="small volRow">🔊 Voice volume <b id="catVolTxt">100%</b><input type="range" id="catVol" min="50" max="400" step="10" value="100"></label>
+      <p class="small"><span id="catClips"></span> <button class="btn alt sm" id="catClearV" type="button" hidden>🗑 All</button></p>
+      <div id="clipList" class="clipList"></div>
+      <div id="clipTools" class="clipTools" hidden><b id="clipSelTxt" class="small">Clip 1</b>
+        <label class="small volRow">Volume <b id="catVolTxt">100%</b><input type="range" id="catVol" min="50" max="400" step="10" value="100"></label>
+        <div class="row"><button class="btn alt sm" id="clipPlay" type="button">▶ Listen</button><button class="btn alt sm" id="clipDel" type="button">🗑 Delete</button></div></div>
+      
       <div class="row"><button class="btn alt sm" id="catRec">🎙 Record</button><label class="btn alt sm">Upload sound<input type="file" id="catAudio" accept="audio/*" hidden></label></div>
       <div id="vCut" hidden><canvas id="vWave" width="280" height="56"></canvas><div class="small" id="vInfo"></div>
         <div class="vSl"><label class="small">Start <input type="range" id="vStart" min="0"></label><label class="small">End <input type="range" id="vEnd" min="0"></label></div>
@@ -136,7 +140,7 @@ button.btn.sm{min-width:0;font-size:16px;min-height:46px;padding:8px 16px}
   </div>
 </div>
 
-<script src="cats.js?v=5"></script>
+<script src="cats.js?v=7"></script>
 <script src="share.js"></script>
 <script>
 (() => {
