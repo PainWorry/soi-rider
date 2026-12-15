@@ -55,6 +55,7 @@ button.btn.sm{min-width:0;font-size:16px;min-height:46px;padding:8px 16px}
   <p>60 seconds in a Bangkok soi. Swipe or tap left and right. Dodge colorful taxis, tuk-tuks and potholes. Grab the coins.</p>
   <button class="btn" id="start">Quick Soi · 60 s</button>
   <button class="btn alt" id="startRush">Rush Hour · 3 min</button>
+  <button class="btn alt" id="startEndless">Endless · ∞</button>
   <p class="small" id="bestTxt"></p>
   <div class="row"><button class="btn alt sm" id="openShop">Skins</button><button class="btn alt sm" id="openBoard">Top 10</button><button class="btn alt sm" id="openCats">Cats</button></div>
 </div>
@@ -140,7 +141,7 @@ const save = loadSave();
 // ---------- Tuning tables ----------
 const W = 360;                    // logical width; height follows the screen
 const LANES = [90, 180, 270];
-const MODES = { quick: { len: 60, coinScale: 1 }, rush: { len: 180, coinScale: 3 } }; // rush: 3 coins = 1 SOI
+const MODES = { quick: { len: 60, coinScale: 1 }, rush: { len: 180, coinScale: 3 }, endless: { len: Infinity, coinScale: 1 } }; // endless: no timer, coins still capped at MAX_COINS // rush: 3 coins = 1 SOI
 let mode = 'quick';
 const MAX_SPEED = 660;
 const MAX_COINS = 100;
@@ -384,6 +385,7 @@ function startRun() {
 }
 $('start').addEventListener('click', () => { mode = 'quick'; startRun(); });
 $('startRush').addEventListener('click', () => { mode = 'rush'; startRun(); });
+$('startEndless').addEventListener('click', () => { mode = 'endless'; startRun(); });
 $('again').addEventListener('click', () => startRun());
 let shareInfo = null;
 // Rider + shoulder cat drawn on its own canvas, for the share card.
@@ -588,8 +590,8 @@ function drawHUD() {
   rr(10, top, 112, 40, 12, 'rgba(0,0,0,.5)');
   cx.fillStyle = '#fff'; cx.font = '800 24px system-ui,sans-serif'; cx.textBaseline = 'middle'; cx.textAlign = 'left';
   cx.fillText(String(totalScore()), 20, top + 21);
-  rr(W / 2 - 40, top, 80, 40, 12, left < 10 ? 'rgba(229,52,43,.85)' : 'rgba(0,0,0,.5)');
-  cx.textAlign = 'center'; cx.fillStyle = '#ffd426'; cx.fillText(Math.ceil(left) + 's', W / 2, top + 21);
+  rr(W / 2 - 40, top, 80, 40, 12, left < 10 && isFinite(left) ? 'rgba(229,52,43,.85)' : 'rgba(0,0,0,.5)');
+  cx.textAlign = 'center'; cx.fillStyle = '#ffd426'; cx.fillText(isFinite(left) ? Math.ceil(left) + 's' : '∞', W / 2, top + 21);
   rr(W - 132, top + 50, 72, 32, 10, 'rgba(0,0,0,.5)');
   drawCoin(W - 114, top + 66, 0);
   cx.font = '700 18px system-ui,sans-serif'; cx.fillStyle = '#fff'; cx.fillText(String(g.coinCount), W - 84, top + 67);

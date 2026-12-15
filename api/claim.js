@@ -3,8 +3,8 @@ import { privateKeyToAccount } from "viem/accounts";
 import { isAddress, getAddress } from "viem";
 import { CHAIN_ID, CONTRACT, hmac, json, readBody } from "./_lib.js";
 
-const MAX_AGE_MS = 10 * 60 * 1000;
-const RUN_SECONDS = 180; // Rush Hour is the longest mode; speed is capped at 660 px/s in the game
+const MAX_AGE_MS = 35 * 60 * 1000; // Endless mode: runs up to ~30 min can still be saved
+const RUN_SECONDS = 1800; // Endless mode has no timer; limits below still scale with real time played; speed is capped at 660 px/s in the game
 
 // Upper bounds that match the game's tuning (speed tops out near 660 px/s -> ~66 points/s of distance).
 export function plausible(score, coins, elapsedSec) {
