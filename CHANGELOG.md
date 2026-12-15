@@ -6,6 +6,7 @@
 - Title **Cats** button → grid to pick a cat; **+ Add cat**: PNG face only (no crop, no eraser), a name, and up to 4 voice clips (record or upload, ≥0.3 s, plays the first 2 s). No clips → Mok's meows.
 - New `cats.js`. New localStorage key `soiRider.cats.v1` `{pick, list:[{id,name,face}]}` (face = 256 px PNG dataURL). IndexedDB `soiRiderCats` / `voices`, keyed by cat id.
 - Free cat names: any text (Thai, emoji), up to 40 chars. Tap any cat's name (✏️) to rename it, the default cat included (new save field `mokName` in `soiRider.cats.v1`).
+- Share card also shows the rider with the shoulder cat (`window.soiRiderSprite`) and a small game QR bottom-right (`assets/qr.png`).
 - 📸 Share score: button on the result screen makes a 1080×1350 card with a big cat face, the score, coins, near misses and a random style + cat line (🎲 New style re-rolls). Share / Instagram uses the phone share sheet; Save image downloads it (fallback when sharing isn't supported). New file `share.js` (`window.SoiShare`); `SoiCats.face()` / `SoiCats.name()` added.
 - Pitch slides: `pitch/index.html` (5 slides, ← → keys, F full screen, QR to the game bottom-right; QR image `pitch/qr.png`).
 - In-game ⏸ pause button (next to mute; also Esc/P, and auto-pause when the app goes to the background). Pause panel: Resume, or Stop run · Main menu (a stopped run is not saved).

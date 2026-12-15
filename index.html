@@ -149,7 +149,7 @@ const SKINS = [
 ];
 
 // ---------- Canvas sizing (fill tall phones) ----------
-const cv = document.getElementById('game'), cx = cv.getContext('2d');
+const cv = document.getElementById('game'); let cx = cv.getContext('2d');
 let H = 640, scale = 1;
 function resize() {
   const vw = window.innerWidth, vh = window.innerHeight;
@@ -350,6 +350,13 @@ $('start').addEventListener('click', () => { mode = 'quick'; startRun(); });
 $('startRush').addEventListener('click', () => { mode = 'rush'; startRun(); });
 $('again').addEventListener('click', () => startRun());
 let shareInfo = null;
+// Rider + shoulder cat drawn on its own canvas, for the share card.
+window.soiRiderSprite = function () {
+  const c = document.createElement('canvas'); c.width = 160; c.height = 200;
+  const keep = cx; cx = c.getContext('2d');
+  try { cx.scale(2, 2); drawRider(40, 52, 0, SKINS[save.skin]); } catch (e) {} finally { cx = keep; }
+  return c;
+};
 $('shareOpen').addEventListener('click', () => { try { if (shareInfo) SoiShare.open(shareInfo); } catch (e) {} });
 // Store screenshots: ?shot=ride or ?shot=cats opens that screen (no save changes).
 { const shot = new URLSearchParams(location.search).get('shot');

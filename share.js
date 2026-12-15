@@ -15,6 +15,7 @@ const LINES_WIN = ['{cat} and I made it home!', 'Soi conquered with {cat}.', 'No
 const LAYOUTS = ['top', 'center', 'tilt'];
 const pick = a => a[Math.floor(Math.random() * a.length)];
 let last = null, blobURL = null;
+const qr = new Image(); qr.src = 'assets/qr.png';
 
 function draw(info) {
   const c = document.createElement('canvas'); c.width = W; c.height = H;
@@ -33,6 +34,8 @@ function draw(info) {
   x.fillStyle = st.accent; x.globalAlpha = 0.35; x.beginPath(); x.arc(0, 0, fs * 0.55, 0, Math.PI * 2); x.fill(); x.globalAlpha = 1;
   if (face) { x.shadowColor = 'rgba(0,0,0,.35)'; x.shadowBlur = 40; x.drawImage(face, -fs / 2, -fs / 2, fs, fs); }
   x.restore();
+  // rider (with shoulder cat), lower corner
+  try { const r = window.soiRiderSprite && soiRiderSprite(); if (r) { x.save(); x.translate(lay === 'tilt' ? 180 : 890, 900); x.rotate(lay === 'tilt' ? -0.2 : 0.2); x.drawImage(r, -160, -200, 320, 400); x.restore(); } } catch (e) {}
   // text
   x.textAlign = 'center'; x.lineJoin = 'round';
   const big = (t, y, size, fill) => { x.font = '900 ' + size + 'px "Segoe UI", system-ui, sans-serif'; x.lineWidth = size / 7; x.strokeStyle = '#1b1a22'; x.strokeText(t, W / 2, y); x.fillStyle = fill; x.fillText(t, W / 2, y); };
@@ -41,9 +44,10 @@ function draw(info) {
   x.font = 'bold 46px "Segoe UI", system-ui, sans-serif'; x.fillStyle = st.ink; x.fillText(line.length > 34 ? line.slice(0, 33) + '…' : line, W / 2, 235);
   big(String(info.score), 1110, 190, '#ffffff');
   x.font = 'bold 44px "Segoe UI", system-ui, sans-serif'; x.fillStyle = st.ink;
-  x.fillText((info.isBest ? '🏆 NEW BEST  ·  ' : '') + info.coins + ' coins   ⚡ ' + info.near + ' near', W / 2, 1185);
+  x.fillText((info.isBest ? '🏆 NEW BEST  ·  ' : '') + info.coins + ' coins   ⚡ ' + info.near + ' near', 450, 1200);
   x.font = 'bold 38px "Segoe UI", system-ui, sans-serif';
-  x.fillText('Ride with ' + name.slice(0, 20) + ' → soi-rider.vercel.app', W / 2, 1290);
+  x.fillText('Ride with ' + name.slice(0, 20), 450, 1265); x.fillText('soi-rider.vercel.app', 450, 1315);
+  if (qr.complete && qr.naturalWidth) { x.fillStyle = '#fff'; x.fillRect(880, 1150, 180, 180); x.drawImage(qr, 890, 1160, 160, 160); }
   return c;
 }
 
