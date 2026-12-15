@@ -147,3 +147,16 @@ export async function leaderboard() {
   const rows = await pub.readContract({ address: cfg.contract, abi: ABI, functionName: "leaderboard" });
   return { rows: rows.filter(r => r.score > 0n).map(r => ({ player: r.player, score: Number(r.score) })), explorer: cfg.explorer, contract: cfg.contract };
 }
+
+// Extra cat slot: plain KUB transfer to the treasury wallet (no contract call).
+export async function payKub(amount, onStep) {
+  const w = await wallet();
+  if (!/^0x[0-9a-fA-F]{40}$/.test(cfg.treasury || "")) throw new Error("The cat slot shop is not open yet.");
+  onStep && onStep("Confirm " + amount + " KUB in your wallet…");
+  const gasPrice = await pub.getGasPrice();
+  const hash = await w.sendTransaction({ to: cfg.treasury, value: parseEther(amount), type: "legacy", gasPrice });
+  onStep && onStep("Waiting for KUB Chain…");
+  const r = await pub.waitForTransactionReceipt({ hash });
+  if (r.status !== "success") throw new Error("Payment failed.");
+  return hash;
+}

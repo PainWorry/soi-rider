@@ -7,11 +7,13 @@ const MEOWS = ['assets/meow1.mp3', 'assets/meow2.mp3', 'assets/meow3.mp3', 'asse
 const MAX_CLIPS = 4, MIN_LEN = 0.3, MAX_LEN = 2;
 
 function sanitize(s) {
-  const o = { pick: 'mok', list: [], mokName: 'Mok' };
+  const o = { pick: 'mok', list: [], mokName: 'Mok', paid: 0, txs: [] };
+  if (s && Number.isInteger(s.paid)) o.paid = Math.max(0, Math.min(10000, s.paid));
+  if (s && Array.isArray(s.txs)) o.txs = s.txs.filter(h => typeof h === 'string' && /^0x[0-9a-f]{64}$/i.test(h)).slice(-200);
   if (s && typeof s.mokName === 'string' && s.mokName.trim()) o.mokName = s.mokName.trim().slice(0, 40);
   if (s && typeof s === 'object' && Array.isArray(s.list)) {
     o.list = s.list.filter(c => c && typeof c.id === 'string' && typeof c.face === 'string' && c.face.startsWith('data:image/png'))
-      .slice(0, 12).map(c => ({ id: c.id, name: String(c.name || 'Cat').slice(0, 40), face: c.face }));
+      .map(c => ({ id: c.id, name: String(c.name || 'Cat').slice(0, 40), face: c.face }));
   }
   if (s && (s.pick === 'mok' || o.list.some(c => c.id === s.pick))) o.pick = s.pick;
   return o;
@@ -119,9 +121,36 @@ function renderGrid() {
     }
     g.append(b);
   });
+  for (let i = used(); i < slots(); i++) { const e = document.createElement('div'); e.className = 'catCell catSlot'; e.textContent = 'Empty slot'; e.onclick = () => $('catAddBtn').click(); g.append(e); }
+  const lock = document.createElement('div'); lock.className = 'catCell catSlot';
+  lock.innerHTML = '🔒<br>Slot ' + (slots() + 1) + '<br>' + nextPrice() + ' KUB'; lock.onclick = buySlot; g.append(lock);
+}
+// Slots: 3 free (Mok included). Extra slots cost KUB: 0.1, 0.2, 0.4, 0.8, then 1 each.
+const FREE_SLOTS = 3, SLOT_PRICES = ['0.1', '0.2', '0.4', '0.8'], SLOT_MAX = '1';
+const slots = () => FREE_SLOTS + data.paid;
+const used = () => 1 + data.list.length;
+const nextPrice = () => SLOT_PRICES[data.paid] || SLOT_MAX;
+let paying = false;
+async function buySlot() {
+  if (paying) return;
+  const price = nextPrice();
+  if (!confirm('Unlock cat slot ' + (slots() + 1) + ' for ' + price + ' KUB?\nThis sends real KUB on KUB Chain and cannot be undone.')) return;
+  paying = true;
+  try {
+    const w = await import('./wallet.js');
+    if (!w.hasWallet()) { note('Open this game in a wallet app (e.g. Bitkub Next / MetaMask) to buy slots.'); return; }
+    const hash = await w.payKub(price, note);
+    data.paid += 1; data.txs.push(hash); store(); renderGrid(); renderDraft();
+    note('Slot ' + slots() + ' unlocked! Tap + Add cat.');
+  } catch (e) {
+    let m = e && e.message || 'Payment failed.';
+    try { const w = await import('./wallet.js'); if (w.explain) m = w.explain(e) || m; } catch (x) {}
+    note(m);
+  } finally { paying = false; }
 }
 function renderDraft() {
   $('catAdd').hidden = !draft; $('catAddBtn').hidden = !!draft;
+  $('catAddBtn').textContent = used() < slots() ? '+ Add cat' : '🔒 Unlock a slot (' + nextPrice() + ' KUB)';
   if (!draft) return;
   $('catPreview').src = draft.face || '';
   $('catClips').textContent = draft.clips.length ? `${draft.clips.length} / ${MAX_CLIPS} voice clips` : 'No voice clips: Mok\'s meows will be used.';
@@ -159,6 +188,7 @@ async function pickFace(file) {
 }
 async function saveDraft() {
   if (!draft.face) return note('Pick a PNG face first.');
+  if (used() >= slots()) return note('All slots are full. Unlock a slot first.');
   const id = 'c' + Date.now().toString(36);
   const name = ($('catName').value || '').trim().slice(0, 40) || 'Cat ' + (data.list.length + 1);
   data.list.push({ id, name, face: draft.face });
@@ -171,7 +201,7 @@ function open() { draft = null; renderDraft(); renderGrid(); note('Tap a cat to 
 
 function init(opts) {
   muted = opts.muted;
-  $('catAddBtn').onclick = () => { draft = { face: null, clips: [] }; renderDraft(); note('Pick a PNG face with a see-through background.'); };
+  $('catAddBtn').onclick = () => { if (used() >= slots()) return buySlot(); draft = { face: null, clips: [] }; renderDraft(); note('Pick a PNG face with a see-through background.'); };
   $('catFace').onchange = e => pickFace(e.target.files[0]);
   $('catAudio').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) addClip(f); };
   $('catRec').onclick = record;
