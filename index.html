@@ -37,6 +37,7 @@ button.btn.sm{min-width:0;font-size:16px;min-height:46px;padding:8px 16px}
 .catGrid{display:flex;gap:8px;margin:8px 0;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;padding-bottom:6px}.catGrid .catCell{flex:0 0 30%;scroll-snap-align:start}.catSlot{display:flex;flex-direction:column;align-items:center;justify-content:center;border:3px dashed rgba(255,255,255,.35)!important;color:#ffd23f;font-weight:800}.catCell{position:relative;background:rgba(255,255,255,.08);border:3px solid transparent;border-radius:14px;padding:6px;cursor:pointer;text-align:center;font-size:13px}.catCell.on{border-color:#ffd23f}.catCell img{width:100%;aspect-ratio:1;object-fit:contain}.catCell span{display:block;overflow-wrap:anywhere}.catDel{position:absolute;top:2px;right:2px;border:0;border-radius:50%;width:24px;height:24px;background:#c33;color:#fff;font-weight:800}#catAdd label{display:block;margin:6px 0}#catPreview{width:96px;height:96px;object-fit:contain}#catName{font-size:16px;padding:6px;border-radius:8px;width:60%}
 #share{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.8);display:flex;align-items:center;justify-content:center;padding:12px}#share[hidden]{display:none}.shareBox{display:flex;flex-direction:column;gap:8px;align-items:center;max-width:420px;width:100%}#shareImg{width:100%;max-height:62vh;object-fit:contain;border-radius:14px;background:#222}.shareRow{display:flex;gap:8px;width:100%}.shareRow .btn{flex:1;min-height:44px;font-size:15px}#share .small{color:#fff}
 .catGrid{scrollbar-width:thin;scrollbar-color:#ffd23f rgba(255,255,255,.08)}.catGrid::-webkit-scrollbar{height:8px}.catGrid::-webkit-scrollbar-track{background:rgba(255,255,255,.08);border-radius:8px}.catGrid::-webkit-scrollbar-thumb{background:linear-gradient(90deg,#ffd23f,#ff5c9f);border-radius:8px;border:1px solid #1b1a22}
+.skinRow{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.06);border-radius:14px;padding:6px 10px}.skinPv{width:56px;height:70px;flex:0 0 56px}.skinCol{display:flex;flex-direction:column;gap:6px;flex:1}
 </style>
 </head>
 <body>
@@ -115,13 +116,14 @@ button.btn.sm{min-width:0;font-size:16px;min-height:46px;padding:8px 16px}
 
 // ---------- Save (one versioned key, behind two functions) ----------
 const SAVE_KEY = 'soiRider.save.v1';
-const DEFAULT_SAVE = { muted: false, best: 0, skin: 0 };
+const DEFAULT_SAVE = { muted: false, best: 0, skin: 0, premium: [] };
 function sanitizeSave(s) {
   const o = Object.assign({}, DEFAULT_SAVE);
   if (s && typeof s === 'object') {
     o.muted = !!s.muted;
     o.best = Math.max(0, Math.min(1e7, Math.floor(+s.best || 0)));
-    o.skin = [0, 1, 2].includes(s.skin) ? s.skin : 0;
+    o.premium = Array.isArray(s.premium) ? [3].filter(id => s.premium.includes(id)) : [];
+    o.skin = [0, 1, 2, 4].includes(s.skin) || o.premium.includes(s.skin) ? s.skin : 0;
   }
   return o;
 }
@@ -147,6 +149,8 @@ const SKINS = [
   { id: 0, name: 'Street', body: '#e5342b', shirt: '#ff8a1f' },
   { id: 1, name: 'Neon',   body: '#2377d8', shirt: '#ff5c9f' },
   { id: 2, name: 'Gold',   body: '#d99a00', shirt: '#1f1d25' },
+  { id: 3, name: 'Rainbow', body: '#7a3cff', shirt: 'rainbow', usdt: '1' },   // premium: plain USDT transfer, owned ids in save.premium
+  { id: 4, name: 'Blue',    body: '#1b3f8f', shirt: '#3d8bff', free: true },  // normal shirt, free (contract sells ids 0-2 only)
 ];
 
 // ---------- Canvas sizing (fill tall phones) ----------
@@ -273,7 +277,27 @@ async function openShop() {
   const render = st => {
     list.innerHTML = '';
     SKINS.forEach((s, i) => {
-      const own = i === 0 || (st && st.owned[i]);
+      const prem = !!s.usdt;
+      const own = i === 0 || s.free || (prem ? save.premium.includes(i) : (st && st.owned[i]));
+      const row = document.createElement('div'); row.className = 'skinRow';
+      const pv = window.soiRiderSprite(s); pv.className = 'skinPv'; row.appendChild(pv);
+      const col = document.createElement('div'); col.className = 'skinCol'; row.appendChild(col);
+      list.appendChild(row);
+      if (prem && !own) {
+        const p = document.createElement('button'); p.className = 'btn sm';
+        p.textContent = '✨ Buy ' + s.name + ' (' + s.usdt + ' USDT)';
+        p.onclick = async () => {
+          if (!confirm('Buy the ' + s.name + ' shirt for ' + s.usdt + ' USDT?\nThis sends real USDT on KUB Chain and cannot be undone.')) return;
+          try {
+            const w = await chain();
+            const r = await w.payUSDT(s.usdt, t => setNote('shopNote', t));
+            save.premium.push(i); save.skin = i; writeSave();
+            setNote('shopNote', `Bought ${s.name}! ${link(r.url, 'View on KubScan')}`);
+            render(st);
+          } catch (e) { const w = await chain().catch(() => null); setNote('shopNote', w ? w.explain(e) : 'Wallet code failed to load.'); }
+        };
+        col.appendChild(p); return;
+      }
       const b = document.createElement('button');
       b.className = 'btn sm' + (save.skin === i ? '' : ' alt');
       b.textContent = save.skin === i ? s.name + ' ✓' : own ? 'Use ' + s.name : 'Buy ' + s.name + ' (50 SOI)';
@@ -287,7 +311,7 @@ async function openShop() {
           render(await w.shopState().catch(() => st));
         } catch (e) { const w = await chain().catch(() => null); setNote('shopNote', w ? w.explain(e) : 'Wallet code failed to load.'); }
       };
-      list.appendChild(b);
+      col.appendChild(b);
       if (!own) {
         const u = document.createElement('button');
         u.className = 'btn sm alt';
@@ -301,7 +325,7 @@ async function openShop() {
             render(await w.shopState().catch(() => st));
           } catch (e) { const w = await chain().catch(() => null); setNote('shopNote', w ? w.explain(e) : 'Wallet code failed to load.'); }
         };
-        list.appendChild(u);
+        col.appendChild(u);
       }
     });
   };
@@ -352,10 +376,10 @@ $('startRush').addEventListener('click', () => { mode = 'rush'; startRun(); });
 $('again').addEventListener('click', () => startRun());
 let shareInfo = null;
 // Rider + shoulder cat drawn on its own canvas, for the share card.
-window.soiRiderSprite = function () {
+window.soiRiderSprite = function (skin) {
   const c = document.createElement('canvas'); c.width = 160; c.height = 200;
   const keep = cx; cx = c.getContext('2d');
-  try { cx.scale(2, 2); drawRider(40, 52, 0, SKINS[save.skin]); } catch (e) {} finally { cx = keep; }
+  try { cx.scale(2, 2); drawRider(40, 52, 0, skin || SKINS[save.skin]); } catch (e) {} finally { cx = keep; }
   return c;
 };
 $('shareOpen').addEventListener('click', () => { try { if (shareInfo) SoiShare.open(shareInfo); } catch (e) {} });
@@ -537,7 +561,9 @@ function drawRider(x, y, tilt, skin) {
   cx.fillStyle = skin.body; cx.beginPath(); cx.moveTo(-11, 26); cx.lineTo(-11, -24); cx.lineTo(0, -40); cx.lineTo(11, -24); cx.lineTo(11, 26); cx.fill();
   cx.strokeStyle = '#ddd'; cx.lineWidth = 6; cx.lineCap = 'round'; cx.beginPath(); cx.moveTo(-26, -24); cx.lineTo(26, -24); cx.stroke();
   cx.strokeStyle = '#8d4f2d'; cx.lineWidth = 9; cx.beginPath(); cx.moveTo(-18, 6); cx.lineTo(-23, -22); cx.moveTo(18, 6); cx.lineTo(23, -22); cx.stroke();
-  rr(-22, -10, 44, 38, 14, skin.shirt);
+  let shirt = skin.shirt;
+  if (shirt === 'rainbow') { shirt = cx.createLinearGradient(-22, -10, 22, 28); ['#ff3b3b', '#ff9f1c', '#ffd23f', '#3fbf5f', '#3d8bff', '#9b5cff'].forEach((c, k) => shirt.addColorStop(k / 5, c)); }
+  rr(-22, -10, 44, 38, 14, shirt);
   cx.strokeStyle = '#fff3a8'; cx.lineWidth = 4; cx.beginPath(); cx.moveTo(-14, -2); cx.lineTo(-14, 22); cx.moveTo(14, -2); cx.lineTo(14, 22); cx.stroke();
   cx.fillStyle = '#fff'; cx.beginPath(); cx.arc(0, -2, 16, 0, 7); cx.fill();              // helmet
   cx.fillStyle = '#253446'; cx.beginPath(); cx.arc(0, -2, 16, Math.PI * 1.15, Math.PI * 1.85); cx.lineTo(0, -6); cx.fill();

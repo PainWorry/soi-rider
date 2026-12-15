@@ -9,6 +9,7 @@ const ABI = [
   { type: "function", name: "buySkinUSDT", stateMutability: "nonpayable", inputs: [{ name: "skinId", type: "uint8" }], outputs: [] },
   { type: "function", name: "usdt", stateMutability: "view", inputs: [], outputs: [{ type: "address" }] },
   { type: "function", name: "allowance", stateMutability: "view", inputs: [{ name: "o", type: "address" }, { name: "s", type: "address" }], outputs: [{ type: "uint256" }] },
+  { type: "function", name: "transfer", stateMutability: "nonpayable", inputs: [{ name: "to", type: "address" }, { name: "a", type: "uint256" }], outputs: [] },
   { type: "function", name: "approve", stateMutability: "nonpayable", inputs: [{ name: "s", type: "address" }, { name: "a", type: "uint256" }], outputs: [] },
   { type: "function", name: "balanceOf", stateMutability: "view", inputs: [{ name: "a", type: "address" }], outputs: [{ type: "uint256" }] },
   { type: "function", name: "ownsSkin", stateMutability: "view", inputs: [{ name: "a", type: "address" }, { name: "id", type: "uint8" }], outputs: [{ type: "bool" }] },
@@ -159,4 +160,21 @@ export async function payKub(amount, onStep) {
   const r = await pub.waitForTransactionReceipt({ hash });
   if (r.status !== "success") throw new Error("Payment failed.");
   return hash;
+}
+
+// Premium shirt: plain USDT transfer to the treasury wallet (6 decimals).
+export async function payUSDT(amount, onStep) {
+  const w = await wallet();
+  if (!/^0x[0-9a-fA-F]{40}$/.test(cfg.treasury || "")) throw new Error("The premium shop is not open yet.");
+  const usdt = await pub.readContract({ address: cfg.contract, abi: ABI, functionName: "usdt" });
+  if (usdt === ZERO) throw new Error("usdt shop off");
+  const value = BigInt(Math.round(Number(amount) * 1e6));
+  const bal = await pub.readContract({ address: usdt, abi: ABI, functionName: "balanceOf", args: [w.account.address] });
+  if (bal < value) throw new Error("You need " + amount + " USDT (on KUB) for this shirt.");
+  onStep("Confirm " + amount + " USDT in your wallet…");
+  const hash = await send(w, "transfer", [cfg.treasury, value], usdt);
+  onStep("Paying… <a href=\"" + cfg.explorer + "/tx/" + hash + "\" target=\"_blank\" rel=\"noopener\">View tx</a>");
+  const rc = await pub.waitForTransactionReceipt({ hash });
+  if (rc.status !== "success") throw new Error("Transaction failed on chain");
+  return { hash, url: cfg.explorer + "/tx/" + hash };
 }
