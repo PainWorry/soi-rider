@@ -1,5 +1,10 @@
 # Changelog
 
+## Slice 5 – Rush Hour mode (2026-12-15)
+- Title: **Quick Soi · 60 s** and **Rush Hour · 3 min**. Play again keeps the mode.
+- Rush Hour: speed capped at 660 px/s, up to 300 coins on the road, saved as coins ÷ 3 (max 100 SOI, contract unchanged).
+- Server: `/api/claim` now allows rides up to 180 s (same plausibility formula).
+
 ## Slice 4 – Solana bonus: score stamp (2026-12-15)
 - Result screen: **Stamp score on Solana** writes `Soi Rider score X coins Y KUB tx 0x…` as a Memo on Solana devnet (Wallet Standard: MetaMask Solana account or Phantom). New file `solana.js`. No new save fields.
 - First stamp: `3ruSUvWsVSKdP2wopLb34i1Eo8ppA2wbqZJqzi81ja2pTyrPNfkfUPCkzesckz34wS2MoM9uNiRN8egzHMCitM4g` (devnet) from `8Td1WUFD…AErZZ`.
