@@ -1,5 +1,12 @@
 # Changelog
 
+## Slice 6 – Cat buddy (2026-12-15)
+- A cat face rides on the rider's shoulder and bobs. The default cat is **Mok** (`assets/cat-face.webp`); its white background is cleared at load.
+- Meows: a quiet meow on a lane switch (max 1 per 400 ms), a loud meow on a crash. The mute button mutes them too.
+- Title **Cats** button → grid to pick a cat; **+ Add cat**: PNG face only (no crop, no eraser), a name, and up to 4 voice clips (record or upload, ≥0.3 s, plays the first 2 s). No clips → Mok's meows.
+- New `cats.js`. New localStorage key `soiRider.cats.v1` `{pick, list:[{id,name,face}]}` (face = 256 px PNG dataURL). IndexedDB `soiRiderCats` / `voices`, keyed by cat id.
+- Tested live at 375×812: the grid, adding a PNG cat, the pick surviving a reload, the shoulder face in a run, no console errors. Not tested: the mic recording or hearing the meows.
+
 ## Slice 5 – Rush Hour mode (2026-12-15)
 - Title: **Quick Soi · 60 s** and **Rush Hour · 3 min**. Play again keeps the mode.
 - Rush Hour: speed capped at 660 px/s, up to 300 coins on the road, saved as coins ÷ 3 (max 100 SOI, contract unchanged).

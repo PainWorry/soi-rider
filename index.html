@@ -6,7 +6,8 @@
 <meta name="theme-color" content="#302f38">
 <title>Soi Rider</title>
 <meta name="claude:search" content="Soi Rider is a 60-second top-down motorbike arcade game on a Bangkok street. Swipe or tap between three lanes to dodge pink taxis, tuk-tuks and potholes while collecting coins as the speed rises. Bright cartoon street art drawn in code. Also known as an endless runner or lane dodger.">
-<style>#mute{top:calc(env(safe-area-inset-top) + 10px)}</style>
+<style>#mute{top:calc(env(safe-area-inset-top) + 10px)}.catGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}.catCell{position:relative;background:rgba(255,255,255,.08);border:3px solid transparent;border-radius:14px;padding:6px;cursor:pointer;text-align:center;font-size:13px}.catCell.on{border-color:#ffd23f}.catCell img{width:100%;aspect-ratio:1;object-fit:contain}.catCell span{display:block}.catDel{position:absolute;top:2px;right:2px;border:0;border-radius:50%;width:24px;height:24px;background:#c33;color:#fff;font-weight:800}#catAdd label{display:block;margin:6px 0}#catPreview{width:96px;height:96px;object-fit:contain}#catName{font-size:16px;padding:6px;border-radius:8px;width:60%}
+</style>
 <style>
 :root{--road:#302f38;--pink:#ff5c9f;--yel:#ffd426;--ink:#1f1d25;--paper:#fff}
 *{box-sizing:border-box}
@@ -31,6 +32,7 @@ button.btn:disabled{opacity:.55;cursor:default}
 button.btn.sm{min-width:0;font-size:16px;min-height:46px;padding:8px 16px}
 #skinList{display:grid;gap:10px;width:100%}
 #boardList{margin:0;padding-left:28px;text-align:left;font-size:16px;line-height:1.7;min-width:220px}
+.catGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}.catCell{position:relative;background:rgba(255,255,255,.08);border:3px solid transparent;border-radius:14px;padding:6px;cursor:pointer;text-align:center;font-size:13px}.catCell.on{border-color:#ffd23f}.catCell img{width:100%;aspect-ratio:1;object-fit:contain}.catCell span{display:block}.catDel{position:absolute;top:2px;right:2px;border:0;border-radius:50%;width:24px;height:24px;background:#c33;color:#fff;font-weight:800}#catAdd label{display:block;margin:6px 0}#catPreview{width:96px;height:96px;object-fit:contain}#catName{font-size:16px;padding:6px;border-radius:8px;width:60%}
 </style>
 </head>
 <body>
@@ -43,7 +45,7 @@ button.btn.sm{min-width:0;font-size:16px;min-height:46px;padding:8px 16px}
   <button class="btn" id="start">Quick Soi · 60 s</button>
   <button class="btn alt" id="startRush">Rush Hour · 3 min</button>
   <p class="small" id="bestTxt"></p>
-  <div class="row"><button class="btn alt sm" id="openShop">Skins</button><button class="btn alt sm" id="openBoard">Top 10</button></div>
+  <div class="row"><button class="btn alt sm" id="openShop">Skins</button><button class="btn alt sm" id="openBoard">Top 10</button><button class="btn alt sm" id="openCats">Cats</button></div>
 </div>
 
 <div id="shop" class="panel">
@@ -64,6 +66,24 @@ button.btn.sm{min-width:0;font-size:16px;min-height:46px;padding:8px 16px}
   </div>
 </div>
 
+<div id="cats" class="panel">
+  <div class="card">
+    <h2>Your cat buddy</h2>
+    <div id="catGrid" class="catGrid"></div>
+    <button class="btn alt sm" id="catAddBtn">+ Add cat</button>
+    <div id="catAdd" hidden>
+      <label>Face (PNG, see-through background) <input type="file" id="catFace" accept="image/png"></label>
+      <img id="catPreview" alt="New cat face">
+      <label>Name <input id="catName" maxlength="16" placeholder="Cat name"></label>
+      <p class="small" id="catClips"></p>
+      <div class="row"><button class="btn alt sm" id="catRec">🎙 Record</button><label class="btn alt sm">Upload sound<input type="file" id="catAudio" accept="audio/*" hidden></label></div>
+      <div class="row"><button class="btn sm" id="catSave">Save cat</button><button class="btn alt sm" id="catCancel">Cancel</button></div>
+    </div>
+    <p class="small" id="catNote"></p>
+    <button class="btn alt" id="closeCats">Back</button>
+  </div>
+</div>
+
 <div id="result" class="panel">
   <div class="card">
     <h2 id="resTitle">Crashed!</h2>
@@ -79,6 +99,7 @@ button.btn.sm{min-width:0;font-size:16px;min-height:46px;padding:8px 16px}
   </div>
 </div>
 
+<script src="cats.js"></script>
 <script>
 (() => {
 'use strict';
@@ -177,7 +198,7 @@ const riderY = () => H - 150;
 function move(d) {
   if (state !== 'play' || g.over) return;
   const n = Math.max(0, Math.min(2, g.lane + d));
-  if (n !== g.lane) { g.lane = n; g.lastMove = g.t; g.tilt = d; sfx.move(); }
+  if (n !== g.lane) { g.lane = n; g.lastMove = g.t; g.tilt = d; sfx.move(); try { SoiCats.meow('lane'); } catch (e) {} }
 }
 addEventListener('keydown', e => {
   if (e.key === 'ArrowLeft' || e.key === 'a') move(-1);
@@ -202,7 +223,7 @@ cv.addEventListener('pointerup', e => {
 
 // ---------- Panels ----------
 const $ = id => document.getElementById(id);
-function showPanel(id) { ['title', 'result', 'shop', 'board'].forEach(p => $(p).classList.toggle('on', p === id)); }
+function showPanel(id) { ['title', 'result', 'shop', 'board', 'cats'].forEach(p => $(p).classList.toggle('on', p === id)); }
 // ---------- KUB chain (wallet.js loads only when needed) ----------
 let ticket = null, lastRun = null, savedRun = null;
 const chain = () => import('./wallet.js');
@@ -299,6 +320,9 @@ $('openShop').addEventListener('click', openShop);
 $('openBoard').addEventListener('click', openBoard);
 $('closeShop').addEventListener('click', backToTitle);
 $('closeBoard').addEventListener('click', backToTitle);
+$('openCats').addEventListener('click', () => { state = 'cats'; showPanel('cats'); try { SoiCats.open(); } catch (e) {} });
+$('closeCats').addEventListener('click', backToTitle);
+try { SoiCats.init({ muted: () => save.muted }); } catch (e) {}
 $('toMenu').addEventListener('click', () => { g = null; backToTitle(); });
 getTicket();
 function startRun() {
@@ -314,7 +338,7 @@ $('bestTxt').textContent = save.best ? 'Best: ' + save.best : '';
 
 function endRun(finished) {
   g.over = true; g.finished = finished;
-  if (finished) { g.bonus += SCORE.finish; sfx.win(); } else { sfx.crash(); g.shake = 0.4; }
+  if (finished) { g.bonus += SCORE.finish; sfx.win(); } else { sfx.crash(); g.shake = 0.4; try { SoiCats.meow('crash'); } catch (e) {} }
   const score = totalScore();
   const isBest = score > save.best;
   if (isBest) { save.best = score; writeSave(); }
@@ -480,6 +504,7 @@ function drawRider(x, y, tilt, skin) {
   cx.fillStyle = '#fff'; cx.beginPath(); cx.arc(0, -2, 16, 0, 7); cx.fill();              // helmet
   cx.fillStyle = '#253446'; cx.beginPath(); cx.arc(0, -2, 16, Math.PI * 1.15, Math.PI * 1.85); cx.lineTo(0, -6); cx.fill();
   cx.fillStyle = '#fff6c9'; cx.beginPath(); cx.arc(0, -46, 5, 0, 7); cx.fill();            // headlight
+  try { SoiCats.drawShoulder(cx, performance.now() / 1000); } catch (e) {}
   cx.restore();
 }
 function drawHUD() {
@@ -525,7 +550,7 @@ function draw() {
 let last = performance.now(), titleScroll = 0;
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
-  if (state === 'title' || state === 'shop' || state === 'board' || !g) { g = g || newRun(); titleScroll = (titleScroll + 120 * dt) % 80; g.scroll = titleScroll; }
+  if (state === 'title' || state === 'shop' || state === 'board' || state === 'cats' || !g) { g = g || newRun(); titleScroll = (titleScroll + 120 * dt) % 80; g.scroll = titleScroll; }
   update(dt); draw();
   requestAnimationFrame(frame);
 }
