@@ -8,7 +8,7 @@
 - Free cat names: any text (Thai, emoji), up to 40 chars. Tap any cat's name (✏️) to rename it, the default cat included (new save field `mokName` in `soiRider.cats.v1`).
 - Cat catalog scrolls left/right. 3 free cat slots (Mok included); extra slots cost KUB: slot 4 = 0.1, 5 = 0.2, 6 = 0.4, 7 = 0.8, then 1 KUB each, no cap (phone storage only). Paid by a plain KUB transfer to the treasury wallet (`payKub` in `wallet.js`).
 - New save fields in `soiRider.cats.v1`: `paid` (slots bought), `txs` (payment tx hashes). The old 12-cat cap is removed.
-- New env var `CAT_TREASURY` (wallet that gets the KUB, returned by `/api/config` as `treasury`). Unset = slot shop closed.
+- New env var `CAT_TREASURY` (wallet that gets the KUB, returned by `/api/config` as `treasury`). Unset = slot shop closed. Set on prod to the deployer wallet 0xBd73a0dD0636c5C1fE72db8a2819D9961B33bbbb (value is trimmed).
 - Share card also shows the rider with the shoulder cat (`window.soiRiderSprite`) and a small game QR bottom-right (`assets/qr.png`).
 - 📸 Share score: button on the result screen makes a 1080×1350 card with a big cat face, the score, coins, near misses and a random style + cat line (🎲 New style re-rolls). Share / Instagram uses the phone share sheet; Save image downloads it (fallback when sharing isn't supported). New file `share.js` (`window.SoiShare`); `SoiCats.face()` / `SoiCats.name()` added.
 - Pitch slides: `pitch/index.html` (5 slides, ← → keys, F full screen, QR to the game bottom-right; QR image `pitch/qr.png`).
