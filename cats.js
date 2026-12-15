@@ -91,8 +91,8 @@ function meow(kind) {
 // ---------- shoulder draw (called inside the rider transform) ----------
 function drawShoulder(cx, t) {
   const f = faceOf(data.pick); if (!f) return;
-  const s = 36, bob = Math.sin(t * 14) * 2;     // ~1.1x the helmet width, sits on the right shoulder
-  cx.drawImage(f, 6, -26 + bob, s, s);
+  const s = 54, bob = Math.sin(t * 14) * 2;     // ~1.1x the helmet width, sits on the right shoulder
+  cx.drawImage(f, 4, -36 + bob, s, s);
 }
 
 // ---------- cat select screen ----------
