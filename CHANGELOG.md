@@ -1,5 +1,10 @@
 # Changelog
 
+## Slice 4 – Solana bonus: score stamp (2026-12-15)
+- Result screen: **Stamp score on Solana** writes `Soi Rider score X coins Y KUB tx 0x…` as a Memo on Solana devnet (Wallet Standard: MetaMask Solana account or Phantom). New file `solana.js`. No new save fields.
+- First stamp: `3ruSUvWsVSKdP2wopLb34i1Eo8ppA2wbqZJqzi81ja2pTyrPNfkfUPCkzesckz34wS2MoM9uNiRN8egzHMCitM4g` (devnet) from `8Td1WUFD…AErZZ`.
+- Setup: MetaMask Solana account → Devnet, free SOL from faucet.solana.com.
+
 ## Slice 3 – KUB Mainnet + USDT skin (2026-12-15)
 - Contract adds `buySkinUSDT(skinId)`: pays 0.01 USDT (6 decimals) to the owner. Constructor is now `(signer, usdt)`; zero usdt = shop off (testnet). 7 tests pass (Tether-style mock).
 - Shop shows a second button "Buy X (0.01 USDT)". wallet.js resets an old allowance to 0 before approve (classic Tether rule).
