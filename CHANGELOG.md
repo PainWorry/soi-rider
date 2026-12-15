@@ -1,6 +1,7 @@
 # Changelog
 
 ## Slice 6 – Cat buddy (2026-12-15)
+- Kept the old UI as default (Apple style stays opt-in). Pitch slides updated, still 5: share card, Top 10 names + medals, Rainbow shirt 1 USDT, KUB cat slots.
 - Shared Top 10 names: new `/api/names` (GET map, POST with a free wallet signature "Soi Rider name: <name>"). Stored in a Vercel Blob file `soi-names.json`. Needs a Blob store connected (env `BLOB_READ_WRITE_TOKEN`); until then the API returns 503 and only your own name shows. New dep `@vercel/blob`.
 - Apple-style UI proposal: `ui-apple.css`, only active with `?ui=apple` (system font, glass cards, blue primary / red Rush / gray tinted buttons). Compare shots: `artifacts/ui_compare.png`, local page `scripts/ui-compare.html`.
 - Skin shop and Top 10 lists: max 52% of screen height, scroll inside with the themed yellow→pink scrollbar; smaller shirt previews.
