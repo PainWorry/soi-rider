@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#302f38">
 <title>Soi Rider</title>
 <meta name="claude:search" content="Soi Rider is a 60-second top-down motorbike arcade game on a Bangkok street. Swipe or tap between three lanes to dodge pink taxis, tuk-tuks and potholes while collecting coins as the speed rises. Bright cartoon street art drawn in code. Also known as an endless runner or lane dodger.">
-<style>#mute{top:calc(env(safe-area-inset-top) + 10px)}.catGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}.catCell{position:relative;background:rgba(255,255,255,.08);border:3px solid transparent;border-radius:14px;padding:6px;cursor:pointer;text-align:center;font-size:13px}.catCell.on{border-color:#ffd23f}.catCell img{width:100%;aspect-ratio:1;object-fit:contain}.catCell span{display:block}.catDel{position:absolute;top:2px;right:2px;border:0;border-radius:50%;width:24px;height:24px;background:#c33;color:#fff;font-weight:800}#catAdd label{display:block;margin:6px 0}#catPreview{width:96px;height:96px;object-fit:contain}#catName{font-size:16px;padding:6px;border-radius:8px;width:60%}
+<style>#mute{top:calc(env(safe-area-inset-top) + 10px)}.catGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}.catCell{position:relative;background:rgba(255,255,255,.08);border:3px solid transparent;border-radius:14px;padding:6px;cursor:pointer;text-align:center;font-size:13px}.catCell.on{border-color:#ffd23f}.catCell img{width:100%;aspect-ratio:1;object-fit:contain}.catCell span{display:block;overflow-wrap:anywhere}.catDel{position:absolute;top:2px;right:2px;border:0;border-radius:50%;width:24px;height:24px;background:#c33;color:#fff;font-weight:800}#catAdd label{display:block;margin:6px 0}#catPreview{width:96px;height:96px;object-fit:contain}#catName{font-size:16px;padding:6px;border-radius:8px;width:60%}
 </style>
 <style>
 :root{--road:#302f38;--pink:#ff5c9f;--yel:#ffd426;--ink:#1f1d25;--paper:#fff}
@@ -32,7 +32,7 @@ button.btn:disabled{opacity:.55;cursor:default}
 button.btn.sm{min-width:0;font-size:16px;min-height:46px;padding:8px 16px}
 #skinList{display:grid;gap:10px;width:100%}
 #boardList{margin:0;padding-left:28px;text-align:left;font-size:16px;line-height:1.7;min-width:220px}
-.catGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}.catCell{position:relative;background:rgba(255,255,255,.08);border:3px solid transparent;border-radius:14px;padding:6px;cursor:pointer;text-align:center;font-size:13px}.catCell.on{border-color:#ffd23f}.catCell img{width:100%;aspect-ratio:1;object-fit:contain}.catCell span{display:block}.catDel{position:absolute;top:2px;right:2px;border:0;border-radius:50%;width:24px;height:24px;background:#c33;color:#fff;font-weight:800}#catAdd label{display:block;margin:6px 0}#catPreview{width:96px;height:96px;object-fit:contain}#catName{font-size:16px;padding:6px;border-radius:8px;width:60%}
+.catGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}.catCell{position:relative;background:rgba(255,255,255,.08);border:3px solid transparent;border-radius:14px;padding:6px;cursor:pointer;text-align:center;font-size:13px}.catCell.on{border-color:#ffd23f}.catCell img{width:100%;aspect-ratio:1;object-fit:contain}.catCell span{display:block;overflow-wrap:anywhere}.catDel{position:absolute;top:2px;right:2px;border:0;border-radius:50%;width:24px;height:24px;background:#c33;color:#fff;font-weight:800}#catAdd label{display:block;margin:6px 0}#catPreview{width:96px;height:96px;object-fit:contain}#catName{font-size:16px;padding:6px;border-radius:8px;width:60%}
 </style>
 </head>
 <body>
@@ -74,7 +74,7 @@ button.btn.sm{min-width:0;font-size:16px;min-height:46px;padding:8px 16px}
     <div id="catAdd" hidden>
       <label>Face (PNG, see-through background) <input type="file" id="catFace" accept="image/png"></label>
       <img id="catPreview" alt="New cat face">
-      <label>Name <input id="catName" maxlength="16" placeholder="Cat name"></label>
+      <label>Name <input id="catName" maxlength="40" placeholder="Cat name"></label>
       <p class="small" id="catClips"></p>
       <div class="row"><button class="btn alt sm" id="catRec">🎙 Record</button><label class="btn alt sm">Upload sound<input type="file" id="catAudio" accept="audio/*" hidden></label></div>
       <div class="row"><button class="btn sm" id="catSave">Save cat</button><button class="btn alt sm" id="catCancel">Cancel</button></div>

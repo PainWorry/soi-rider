@@ -5,6 +5,7 @@
 - Meows: a quiet meow on a lane switch (max 1 per 400 ms), a loud meow on a crash. The mute button mutes them too.
 - Title **Cats** button → grid to pick a cat; **+ Add cat**: PNG face only (no crop, no eraser), a name, and up to 4 voice clips (record or upload, ≥0.3 s, plays the first 2 s). No clips → Mok's meows.
 - New `cats.js`. New localStorage key `soiRider.cats.v1` `{pick, list:[{id,name,face}]}` (face = 256 px PNG dataURL). IndexedDB `soiRiderCats` / `voices`, keyed by cat id.
+- Free cat names: any text (Thai, emoji), up to 40 chars. Tap a custom cat's name (✏️) to rename it. Mok keeps its name.
 - Tested live at 375×812: the grid, adding a PNG cat, the pick surviving a reload, the shoulder face in a run, no console errors. Not tested: the mic recording or hearing the meows.
 
 ## Slice 5 – Rush Hour mode (2026-12-15)

@@ -10,7 +10,7 @@ function sanitize(s) {
   const o = { pick: 'mok', list: [] };
   if (s && typeof s === 'object' && Array.isArray(s.list)) {
     o.list = s.list.filter(c => c && typeof c.id === 'string' && typeof c.face === 'string' && c.face.startsWith('data:image/png'))
-      .slice(0, 12).map(c => ({ id: c.id, name: String(c.name || 'Cat').slice(0, 16), face: c.face }));
+      .slice(0, 12).map(c => ({ id: c.id, name: String(c.name || 'Cat').slice(0, 40), face: c.face }));
   }
   if (s && (s.pick === 'mok' || o.list.some(c => c.id === s.pick))) o.pick = s.pick;
   return o;
@@ -104,7 +104,9 @@ function renderGrid() {
     const b = document.createElement('div'); b.className = 'catCell' + (data.pick === c.id ? ' on' : '');
     const im = document.createElement('img'); im.alt = c.name;
     im.src = c.builtin ? (faces.get('mok') ? faces.get('mok').toDataURL() : 'assets/cat-face.webp') : c.face;
-    const n = document.createElement('span'); n.textContent = c.name;
+    const n = document.createElement('span'); n.textContent = c.name + (c.builtin ? '' : ' ✏️');
+    if (!c.builtin) n.onclick = e => { e.stopPropagation(); const v = prompt('Cat name', c.name); if (v == null) return;
+      const t = v.trim().slice(0, 40); if (!t) return; const it = data.list.find(y => y.id === c.id); if (it) { it.name = t; store(); renderGrid(); } };
     b.append(im, n);
     b.onclick = () => { data.pick = c.id; store(); loadVoices(c.id); renderGrid(); meow('crash'); };
     if (!c.builtin) {
@@ -157,7 +159,7 @@ async function pickFace(file) {
 async function saveDraft() {
   if (!draft.face) return note('Pick a PNG face first.');
   const id = 'c' + Date.now().toString(36);
-  const name = ($('catName').value || '').trim().slice(0, 16) || 'Cat ' + (data.list.length + 1);
+  const name = ($('catName').value || '').trim().slice(0, 40) || 'Cat ' + (data.list.length + 1);
   data.list.push({ id, name, face: draft.face });
   if (!store()) { data.list.pop(); return note('Storage is full. Delete a cat first.'); }
   if (draft.clips.length) { try { await putClips(id, draft.clips); } catch (e) { note('Voice not saved; Mok\'s meows will be used.'); } }
