@@ -67,11 +67,12 @@ button.btn.sm{min-width:0;font-size:16px;min-height:46px;padding:8px 16px}
   <div class="card">
     <h2 id="resTitle">Crashed!</h2>
     <div class="big" id="resScore">0</div>
-    <div class="row"><span>🪙 <b id="resCoins">0</b></span><span>⚡ near misses <b id="resNear">0</b></span></div>
+    <div class="row"><span>coins <b id="resCoins">0</b></span><span>⚡ near misses <b id="resNear">0</b></span></div>
     <p class="small" id="resBest"></p>
     <button class="btn" id="again">Play again</button>
     <button class="btn alt" id="save">Save to KUB</button>
     <p class="small" id="saveNote">Saves your score and mints your coins as SOI.</p>
+    <button class="btn alt sm" id="toMenu">Main menu</button>
   </div>
 </div>
 
@@ -268,6 +269,7 @@ $('openShop').addEventListener('click', openShop);
 $('openBoard').addEventListener('click', openBoard);
 $('closeShop').addEventListener('click', backToTitle);
 $('closeBoard').addEventListener('click', backToTitle);
+$('toMenu').addEventListener('click', () => { g = null; backToTitle(); });
 getTicket();
 function startRun() {
   g = newRun(); g.ticket = ticket; state = 'play'; showPanel(null); beep(440, 0.08, 'triangle', 0.05);

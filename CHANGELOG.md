@@ -8,6 +8,8 @@
 - `deploy.html`: deploy from your own wallet; no private key ever leaves the wallet.
 - Env vars: `CHAIN_ID`, `RPC_URL`, `CONTRACT_ADDRESS` (public), `SCORE_SIGNER_KEY`, `RUN_SECRET` (secret).
 - No new save fields.
+- Testnet contract `0x2670afe7ab3606fba4e9597203b44db5dc367ac8`. First real claim: tx `0x41846d09…79c35` (score 2837, +89 SOI).
+- Result screen: "Main menu" button; coin emoji (showed as a box) replaced with the word "coins".
 
 ## Slice 1 – Playable game, no blockchain (2026-12-15)
 - 3-lane top-down soi ride for 60 s. Controls: swipe, tap the left or right half of the screen, or the arrow keys / A and D.
