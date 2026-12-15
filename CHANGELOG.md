@@ -1,6 +1,8 @@
 # Changelog
 
 ## Slice 6 – Cat buddy (2026-12-15)
+- Skin shop and Top 10 lists: max 52% of screen height, scroll inside with the themed yellow→pink scrollbar; smaller shirt previews.
+- Top 10: 🎉 title, rank chips (🥇🥈🥉 then [4]…[10]), gold/silver/bronze rows. Save score now asks for a name (max 16). New save fields `name`, `nameAddr`. Name shows only on this device for your own wallet (no shared name store yet).
 - Shop: shirt preview image next to each option. New **Blue** shirt (id 4, normal, free). New premium **Rainbow** shirt (id 3) for 1 USDT: plain USDT transfer to the treasury (`payUSDT` in wallet.js), confirm before paying. New save field `premium` (owned premium ids).
 - A cat face rides on the rider's shoulder and bobs. The default cat is **Mok** (`assets/cat-face.webp`); its white background is cleared at load.
 - Meows: a quiet meow on a lane switch (max 1 per 400 ms), a loud meow on a crash. The mute button mutes them too.
