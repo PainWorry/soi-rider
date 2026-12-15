@@ -35,12 +35,14 @@ button.btn.sm{min-width:0;font-size:16px;min-height:46px;padding:8px 16px}
 #skinList{display:grid;gap:10px;width:100%}
 #boardList{margin:0;padding-left:28px;text-align:left;font-size:16px;line-height:1.7;min-width:220px}
 .catGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}.catCell{position:relative;background:rgba(255,255,255,.08);border:3px solid transparent;border-radius:14px;padding:6px;cursor:pointer;text-align:center;font-size:13px}.catCell.on{border-color:#ffd23f}.catCell img{width:100%;aspect-ratio:1;object-fit:contain}.catCell span{display:block;overflow-wrap:anywhere}.catDel{position:absolute;top:2px;right:2px;border:0;border-radius:50%;width:24px;height:24px;background:#c33;color:#fff;font-weight:800}#catAdd label{display:block;margin:6px 0}#catPreview{width:96px;height:96px;object-fit:contain}#catName{font-size:16px;padding:6px;border-radius:8px;width:60%}
+#share{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.8);display:flex;align-items:center;justify-content:center;padding:12px}#share[hidden]{display:none}.shareBox{display:flex;flex-direction:column;gap:8px;align-items:center;max-width:420px;width:100%}#shareImg{width:100%;max-height:62vh;object-fit:contain;border-radius:14px;background:#222}.shareRow{display:flex;gap:8px;width:100%}.shareRow .btn{flex:1;min-height:44px;font-size:15px}#share .small{color:#fff}
 </style>
 </head>
 <body>
 <div id="wrap"><canvas id="game"></canvas></div>
 <button id="mute" aria-label="Mute sound">🔊</button>
 <button id="pauseBtn" aria-label="Pause" hidden>⏸</button>
+<div id="share" hidden><div class="shareBox"><img id="shareImg" alt="Your score card"><div class="shareRow"><button class="btn" id="shareGo">Share / Instagram</button><button class="btn alt" id="shareSave">Save image</button></div><div class="shareRow"><button class="btn alt" id="shareReroll">🎲 New style</button><button class="btn alt" id="shareClose">Close</button></div><p class="small" id="shareNote"></p></div></div>
 <div id="pause" class="panel"><div class="card"><h2>Paused</h2><button class="btn" id="resume">Resume</button><button class="btn alt" id="quitRun">Stop run · Main menu</button><p class="small">Stopping does not save the run.</p></div></div>
 
 <div id="title" class="panel on">
@@ -94,6 +96,7 @@ button.btn.sm{min-width:0;font-size:16px;min-height:46px;padding:8px 16px}
     <div class="big" id="resScore">0</div>
     <div class="row"><span>coins <b id="resCoins">0</b></span><span>⚡ near misses <b id="resNear">0</b></span></div>
     <p class="small" id="resBest"></p>
+    <button class="btn alt" id="shareOpen">📸 Share score</button>
     <button class="btn" id="again">Play again</button>
     <button class="btn alt" id="save">Save to KUB</button>
     <p class="small" id="saveNote">Saves your score and mints your coins as SOI.</p>
@@ -104,6 +107,7 @@ button.btn.sm{min-width:0;font-size:16px;min-height:46px;padding:8px 16px}
 </div>
 
 <script src="cats.js"></script>
+<script src="share.js"></script>
 <script>
 (() => {
 'use strict';
@@ -345,6 +349,8 @@ function startRun() {
 $('start').addEventListener('click', () => { mode = 'quick'; startRun(); });
 $('startRush').addEventListener('click', () => { mode = 'rush'; startRun(); });
 $('again').addEventListener('click', () => startRun());
+let shareInfo = null;
+$('shareOpen').addEventListener('click', () => { try { if (shareInfo) SoiShare.open(shareInfo); } catch (e) {} });
 // Store screenshots: ?shot=ride or ?shot=cats opens that screen (no save changes).
 { const shot = new URLSearchParams(location.search).get('shot');
   if (shot === 'ride') setTimeout(() => { mode = 'quick'; startRun(); }, 300);
@@ -365,6 +371,7 @@ function endRun(finished) {
     $('resCoins').textContent = g.coinCount;
     $('resNear').textContent = g.near;
     $('resBest').textContent = isBest ? 'New best!' : 'Best: ' + save.best;
+    shareInfo = { score, coins: g.coinCount, near: g.near, isBest, finished };
     $('bestTxt').textContent = 'Best: ' + save.best;
     showPanel('result');
   }, finished ? 400 : 750);

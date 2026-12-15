@@ -180,5 +180,6 @@ function init(opts) {
   // Audio may only start after a tap: preload meows on the first one.
   window.addEventListener('pointerdown', () => { ctx(); loadVoices(data.pick); }, { once: true });
 }
-window.SoiCats = { init, open, meow, drawShoulder, get pick() { return data.pick; } };
+function curName() { if (data.pick === 'mok') return data.mokName; const c = data.list.find(x => x.id === data.pick); return c ? c.name : data.mokName; }
+window.SoiCats = { init, open, meow, drawShoulder, get pick() { return data.pick; }, face: () => faceOf(data.pick) || faces.get('mok') || null, name: curName };
 })();
