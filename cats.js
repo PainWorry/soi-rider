@@ -7,7 +7,8 @@ const MEOWS = ['assets/meow1.mp3', 'assets/meow2.mp3', 'assets/meow3.mp3', 'asse
 const MAX_CLIPS = 4, MIN_LEN = 0.3, MAX_LEN = 2;
 
 function sanitize(s) {
-  const o = { pick: 'mok', list: [] };
+  const o = { pick: 'mok', list: [], mokName: 'Mok' };
+  if (s && typeof s.mokName === 'string' && s.mokName.trim()) o.mokName = s.mokName.trim().slice(0, 40);
   if (s && typeof s === 'object' && Array.isArray(s.list)) {
     o.list = s.list.filter(c => c && typeof c.id === 'string' && typeof c.face === 'string' && c.face.startsWith('data:image/png'))
       .slice(0, 12).map(c => ({ id: c.id, name: String(c.name || 'Cat').slice(0, 40), face: c.face }));
@@ -90,8 +91,8 @@ function meow(kind) {
 // ---------- shoulder draw (called inside the rider transform) ----------
 function drawShoulder(cx, t) {
   const f = faceOf(data.pick); if (!f) return;
-  const s = 18, bob = Math.sin(t * 14) * 1.5;   // helmet is 32 px wide; ~40-55% of it
-  cx.drawImage(f, 9, -16 + bob, s, s);
+  const s = 36, bob = Math.sin(t * 14) * 2;     // ~1.1x the helmet width, sits on the right shoulder
+  cx.drawImage(f, 6, -26 + bob, s, s);
 }
 
 // ---------- cat select screen ----------
@@ -100,13 +101,13 @@ let draft = null;                               // { face, clips: Blob[] } while
 function note(t) { $('catNote').textContent = t; }
 function renderGrid() {
   const g = $('catGrid'); g.innerHTML = '';
-  [DEFAULT, ...data.list].forEach(c => {
+  [Object.assign({}, DEFAULT, { name: data.mokName }), ...data.list].forEach(c => {
     const b = document.createElement('div'); b.className = 'catCell' + (data.pick === c.id ? ' on' : '');
     const im = document.createElement('img'); im.alt = c.name;
     im.src = c.builtin ? (faces.get('mok') ? faces.get('mok').toDataURL() : 'assets/cat-face.webp') : c.face;
-    const n = document.createElement('span'); n.textContent = c.name + (c.builtin ? '' : ' ✏️');
-    if (!c.builtin) n.onclick = e => { e.stopPropagation(); const v = prompt('Cat name', c.name); if (v == null) return;
-      const t = v.trim().slice(0, 40); if (!t) return; const it = data.list.find(y => y.id === c.id); if (it) { it.name = t; store(); renderGrid(); } };
+    const n = document.createElement('span'); n.textContent = c.name + ' ✏️';
+    n.onclick = e => { e.stopPropagation(); const v = prompt('Cat name', c.name); if (v == null) return;
+      const t = v.trim().slice(0, 40); if (!t) return; if (c.builtin) data.mokName = t; else { const it = data.list.find(y => y.id === c.id); if (it) it.name = t; } store(); renderGrid(); };
     b.append(im, n);
     b.onclick = () => { data.pick = c.id; store(); loadVoices(c.id); renderGrid(); meow('crash'); };
     if (!c.builtin) {

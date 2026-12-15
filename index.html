@@ -41,7 +41,7 @@ button.btn.sm{min-width:0;font-size:16px;min-height:46px;padding:8px 16px}
 
 <div id="title" class="panel on">
   <h1>SOI RIDER</h1>
-  <p>60 seconds in a Bangkok soi. Swipe or tap left and right. Dodge taxis, tuk-tuks and potholes. Grab the coins.</p>
+  <p>60 seconds in a Bangkok soi. Swipe or tap left and right. Dodge colorful taxis, tuk-tuks and potholes. Grab the coins.</p>
   <button class="btn" id="start">Quick Soi · 60 s</button>
   <button class="btn alt" id="startRush">Rush Hour · 3 min</button>
   <p class="small" id="bestTxt"></p>
@@ -374,7 +374,7 @@ function spawnHazard() {
   const lane = open[Math.floor(Math.random() * open.length)];
   if (lane === undefined) return;
   const type = pickHazard(), d = HAZARDS[type];
-  g.hazards.push({ type, lane, x: LANES[lane], y: -d.h, w: d.w, h: d.h, rel: d.rel, passed: false });
+  g.hazards.push({ type, lane, x: LANES[lane], y: -d.h, w: d.w, h: d.h, rel: d.rel, passed: false, col: (Math.random() * TAXI_COLORS.length) | 0 });
 }
 function spawnCoins() {
   if (g.coinsSpawned >= MAX_COINS) return;
@@ -456,12 +456,20 @@ function drawStreet(scroll) {
   cx.fillStyle = 'rgba(246,242,245,.75)';
   for (const lx of [135, 225]) for (let y = -80 + scroll; y < H; y += 80) cx.fillRect(lx - 3, y, 6, 46);
 }
-function drawTaxi(x, y, w, h) {
+// Taxi paint: [front, back half, trim]. Add a row for a new color.
+const TAXI_COLORS = [
+  ['#ff5c9f', '#ff5c9f', '#d93a7d'],   // pink
+  ['#3fbf5f', '#3fbf5f', '#2a8f45'],   // green
+  ['#3d8bff', '#3d8bff', '#2a63c0'],   // blue
+  ['#ffd426', '#3fbf5f', '#2a8f45'],   // yellow top, green bottom
+];
+function drawTaxi(x, y, w, h, col = 0) {
+  const P = TAXI_COLORS[col] || TAXI_COLORS[0];
   rr(x - w / 2 + 5, y + 6, w, h, 18, 'rgba(0,0,0,.35)');
   rr(x - w / 2 - 4, y + 14, 8, 26, 3, '#15141a'); rr(x + w / 2 - 4, y + 14, 8, 26, 3, '#15141a');
   rr(x - w / 2 - 4, y + h - 40, 8, 26, 3, '#15141a'); rr(x + w / 2 - 4, y + h - 40, 8, 26, 3, '#15141a');
-  rr(x - w / 2, y, w, h, 18, '#ff5c9f');
-  rr(x - w / 2 + 6, y + h - 22, w - 12, 16, 6, '#d93a7d');
+  rr(x - w / 2, y, w, h, 18, P[1]); rr(x - w / 2, y, w, h * 0.55, 18, P[0]); if (P[0] !== P[1]) rr(x - w / 2, y + h * 0.4, w, h * 0.15, 0, P[0]);
+  rr(x - w / 2 + 6, y + h - 22, w - 12, 16, 6, P[2]);
   rr(x - w / 2 + 8, y + h - 44, w - 16, 18, 6, '#253446');        // rear window
   rr(x - w / 2 + 8, y + 16, w - 16, 22, 8, '#253446');            // windscreen (faces down: oncoming)
   rr(x - 10, y + 48, 20, 16, 4, '#ffd426');                       // taxi sign
@@ -532,7 +540,7 @@ function draw() {
   drawStreet(run.scroll);
   for (const c of run.coins) drawCoin(c.x, c.y, run.t);
   for (const h of run.hazards) {
-    if (h.type === 'taxi') drawTaxi(h.x, h.y, h.w, h.h);
+    if (h.type === 'taxi') drawTaxi(h.x, h.y, h.w, h.h, h.col);
     else if (h.type === 'tuktuk') drawTukTuk(h.x, h.y, h.w, h.h);
     else drawPothole(h.x, h.y, h.w, h.h);
   }
