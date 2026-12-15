@@ -72,6 +72,8 @@ button.btn.sm{min-width:0;font-size:16px;min-height:46px;padding:8px 16px}
     <button class="btn" id="again">Play again</button>
     <button class="btn alt" id="save">Save to KUB</button>
     <p class="small" id="saveNote">Saves your score and mints your coins as SOI.</p>
+    <button class="btn alt sm" id="solStamp">Stamp score on Solana</button>
+    <p class="small" id="solNote">Bonus: writes your score to Solana devnet as a memo.</p>
     <button class="btn alt sm" id="toMenu">Main menu</button>
   </div>
 </div>
@@ -214,6 +216,7 @@ async function doSave() {
     const w = await chain();
     const r = await w.saveRun(lastRun.ticket, lastRun.score, lastRun.coins, s => setNote('saveNote', s));
     savedRun = lastRun; btn.textContent = 'Saved ✓';
+    lastRun.kubTx = r.hash;
     setNote('saveNote', `Saved on KUB! +${lastRun.coins} SOI. ${link(r.url, 'View on KubScan')}`);
   } catch (e) {
     const w = await chain().catch(() => null);
@@ -222,6 +225,15 @@ async function doSave() {
   }
 }
 $('save').addEventListener('click', doSave);
+$('solStamp').addEventListener('click', async () => {
+  if (!lastRun) return;
+  try {
+    const sol = await import('./solana.js');
+    const text = `Soi Rider score ${lastRun.score} coins ${lastRun.coins}` + (lastRun.kubTx ? ` KUB tx ${lastRun.kubTx}` : '');
+    const r = await sol.stamp(text, t => setNote('solNote', t));
+    setNote('solNote', `Stamped on Solana! ${link(r.url, 'View on Solana Explorer')}`);
+  } catch (e) { setNote('solNote', String((e && (e.message || e)) || e).slice(0, 200)); }
+});
 async function openShop() {
   showPanel('shop'); state = 'shop';
   const list = $('skinList');
