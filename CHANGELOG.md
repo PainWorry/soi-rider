@@ -1,6 +1,8 @@
 # Changelog
 
 ## Slice 6 – Cat buddy (2026-12-15)
+- Shared Top 10 names: new `/api/names` (GET map, POST with a free wallet signature "Soi Rider name: <name>"). Stored in a Vercel Blob file `soi-names.json`. Needs a Blob store connected (env `BLOB_READ_WRITE_TOKEN`); until then the API returns 503 and only your own name shows. New dep `@vercel/blob`.
+- Apple-style UI proposal: `ui-apple.css`, only active with `?ui=apple` (system font, glass cards, blue primary / red Rush / gray tinted buttons). Compare shots: `artifacts/ui_compare.png`, local page `scripts/ui-compare.html`.
 - Skin shop and Top 10 lists: max 52% of screen height, scroll inside with the themed yellow→pink scrollbar; smaller shirt previews.
 - Top 10: 🎉 title, rank chips (🥇🥈🥉 then [4]…[10]), gold/silver/bronze rows. Save score now asks for a name (max 16). New save fields `name`, `nameAddr`. Name shows only on this device for your own wallet (no shared name store yet).
 - Shop: shirt preview image next to each option. New **Blue** shirt (id 4, normal, free). New premium **Rainbow** shirt (id 3) for 1 USDT: plain USDT transfer to the treasury (`payUSDT` in wallet.js), confirm before paying. New save field `premium` (owned premium ids).

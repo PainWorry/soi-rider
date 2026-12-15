@@ -41,6 +41,7 @@ button.btn.sm{min-width:0;font-size:16px;min-height:46px;padding:8px 16px}
 .bTitle{animation:bPop 1.6s ease-in-out infinite}@keyframes bPop{50%{transform:scale(1.06)}}.bRow{display:flex;align-items:center;gap:10px;padding:7px 12px;border-radius:12px;background:rgba(255,255,255,.07);border:2px solid rgba(255,255,255,.12)}.bRank{min-width:34px;font-weight:800;text-align:center}.bWho{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bScore{font-size:18px}.b1{background:linear-gradient(90deg,#ffd23f55,#ff5c9f33);border-color:#ffd23f;font-size:18px;transform:scale(1.03)}.b2{border-color:#cfd6e4}.b3{border-color:#d98a4e}.b1 .bRank,.b2 .bRank,.b3 .bRank{font-size:22px}.bYou{font-size:11px;background:#ff5c9f;color:#fff;border-radius:8px;padding:1px 6px;margin-left:4px}
 #skinList,#boardList{max-height:52vh;overflow-y:auto;padding-right:6px;scrollbar-width:thin;scrollbar-color:#ff5c9f #1f1d25}#skinList::-webkit-scrollbar,#boardList::-webkit-scrollbar{width:8px}#skinList::-webkit-scrollbar-track,#boardList::-webkit-scrollbar-track{background:#1f1d25;border-radius:8px}#skinList::-webkit-scrollbar-thumb,#boardList::-webkit-scrollbar-thumb{background:linear-gradient(#ffd23f,#ff5c9f);border-radius:8px}.skinPv{width:44px;height:55px;flex-basis:44px}.skinRow{padding:4px 8px}#skinList .btn.sm{padding-top:6px;padding-bottom:6px}
 </style>
+<script>if (/[?&]ui=apple\b/.test(location.search)) document.write('<link rel="stylesheet" href="ui-apple.css">');</script>
 </head>
 <body>
 <div id="wrap"><canvas id="game"></canvas></div>
@@ -118,13 +119,14 @@ button.btn.sm{min-width:0;font-size:16px;min-height:46px;padding:8px 16px}
 
 // ---------- Save (one versioned key, behind two functions) ----------
 const SAVE_KEY = 'soiRider.save.v1';
+const cleanName = s => String(s || '').normalize('NFC').replace(/[^\p{L}\p{N}\p{M} _.-]/gu, '').trim().slice(0, 16);
 const DEFAULT_SAVE = { muted: false, best: 0, skin: 0, premium: [], name: '', nameAddr: '' };
 function sanitizeSave(s) {
   const o = Object.assign({}, DEFAULT_SAVE);
   if (s && typeof s === 'object') {
     o.muted = !!s.muted;
     o.best = Math.max(0, Math.min(1e7, Math.floor(+s.best || 0)));
-    o.name = typeof s.name === 'string' ? s.name.replace(/[<>&"']/g, '').trim().slice(0, 16) : '';
+    o.name = typeof s.name === 'string' ? cleanName(s.name) : '';
     o.nameAddr = /^0x[0-9a-fA-F]{40}$/.test(s.nameAddr) ? s.nameAddr.toLowerCase() : '';
     o.premium = Array.isArray(s.premium) ? [3].filter(id => s.premium.includes(id)) : [];
     o.skin = [0, 1, 2, 4].includes(s.skin) || o.premium.includes(s.skin) ? s.skin : 0;
@@ -253,11 +255,11 @@ const link = (url, text) => `<a href="${url}" target="_blank" rel="noopener">${t
 async function doSave() {
   if (!lastRun || !lastRun.ticket) return setNote('saveNote', 'This run cannot be saved (the server was offline when it started). Play again.');
   const nm = prompt('Your name for the Top 10? (max 16 letters, leave empty to skip)', save.name);
-  if (nm !== null) { save.name = nm.replace(/[<>&"']/g, '').trim().slice(0, 16); writeSave(); }
+  if (nm !== null) { save.name = cleanName(nm); writeSave(); }
   const btn = $('save'); btn.disabled = true;
   try {
     const w = await chain();
-    w.shopState().then(s => { save.nameAddr = s.address.toLowerCase(); writeSave(); }).catch(() => {});
+    if (nm !== null) w.setName(save.name).then(r => { save.nameAddr = r.address; writeSave(); }).catch(() => w.shopState().then(s => { save.nameAddr = s.address.toLowerCase(); writeSave(); }).catch(() => {}));
     const r = await w.saveRun(lastRun.ticket, lastRun.score, lastRun.coins, s => setNote('saveNote', s));
     savedRun = lastRun; btn.textContent = 'Saved ✓';
     lastRun.kubTx = r.hash;
@@ -350,9 +352,9 @@ async function openBoard() {
   $('boardList').innerHTML = '<li>Loading…</li>'; setNote('boardNote', '');
   try {
     const w = await chain();
-    const b = await w.leaderboard();
+    const [b, shared] = await Promise.all([w.leaderboard(), w.names().catch(() => ({}))]);
     const medal = ['🥇', '🥈', '🥉'];
-    const who = r => (save.name && r.player.toLowerCase() === save.nameAddr) ? `${save.name} <span class="bYou">you</span>` : `${r.player.slice(0, 6)}…${r.player.slice(-4)}`;
+    const who = r => { const a = r.player.toLowerCase(), me = a === save.nameAddr, n = me && save.name ? save.name : cleanName(shared[a]); return (n || `${r.player.slice(0, 6)}…${r.player.slice(-4)}`) + (me ? ' <span class="bYou">you</span>' : ''); };
     $('boardList').innerHTML = b.rows.length ? b.rows.map((r, i) => `<li class="bRow b${i < 3 ? i + 1 : 'n'}"><span class="bRank">${medal[i] || '[' + (i + 1) + ']'}</span><span class="bWho">${who(r)}</span><b class="bScore">${r.score}</b></li>`).join('') : '<li class="bRow">No scores yet. Be first! 🎉</li>';
     setNote('boardNote', link(`${b.explorer}/address/${b.contract}`, 'Contract on KubScan'));
   } catch (e) { $('boardList').innerHTML = ''; setNote('boardNote', 'Could not load: ' + (e.message || e)); }

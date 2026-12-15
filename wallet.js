@@ -178,3 +178,17 @@ export async function payUSDT(amount, onStep) {
   if (rc.status !== "success") throw new Error("Transaction failed on chain");
   return { hash, url: cfg.explorer + "/tx/" + hash };
 }
+
+// Shared Top 10 names: wallet signs a free message (no gas), server checks the signature.
+export async function setName(name) {
+  const w = await wallet();
+  const signature = await w.signMessage({ account: w.account, message: `Soi Rider name: ${name}` });
+  const r = await fetch("/api/names", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ address: w.account.address, name, signature }) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || "name not saved");
+  return { address: w.account.address.toLowerCase(), name: j.name };
+}
+export async function names() {
+  const r = await fetch("/api/names", { cache: "no-store" });
+  return r.ok ? (await r.json()).names || {} : {};
+}
