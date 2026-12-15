@@ -16,6 +16,10 @@ a{color:#ffd426}
 <label>Score signer address (public address only)<input id="signer" placeholder="0x…" autocomplete="off"></label>
 <button id="go">Connect wallet and deploy</button>
 <div id="log">Ready.</div>
+<h2>Change signer (owner only)</h2>
+<label>Contract address<input id="caddr" placeholder="0x…" autocomplete="off"></label>
+<p class="small">Uses the network and the signer address above. Sign with the Deployer (owner).</p>
+<button id="setSigner">Set new signer</button>
 </main>
 <script type="module">
 import { createWalletClient, createPublicClient, custom, http, defineChain, isAddress } from "https://esm.sh/viem@2.21.0";
@@ -47,6 +51,27 @@ document.getElementById("go").onclick = async () => {
     const rc = await pub.waitForTransactionReceipt({ hash });
     if (rc.status !== "success") return log("Deploy failed on chain. Tx: " + hash);
     document.getElementById("log").innerHTML = `Deployed on ${n.name}.\nContract address: <b>${rc.contractAddress}</b>\n<a href="${n.explorer}/address/${rc.contractAddress}" target="_blank" rel="noopener">Open on KubScan</a>\n\nPaste the address back to Claude.`;
+  } catch (e) { log("Error: " + (e.shortMessage || e.message)); }
+};
+document.getElementById("setSigner").onclick = async () => {
+  try {
+    const id = Number(document.getElementById("net").value), n = NETS[id];
+    const signer = document.getElementById("signer").value.trim(), addr = document.getElementById("caddr").value.trim();
+    if (!isAddress(signer) || !isAddress(addr)) return log("Enter both the contract address and the new signer address.");
+    if (!window.ethereum) return log("No wallet found.");
+    const chain = defineChain({ id, name: n.name, nativeCurrency: { name: "KUB", symbol: n.sym, decimals: 18 }, rpcUrls: { default: { http: [n.rpc] } } });
+    const [account] = await ethereum.request({ method: "eth_requestAccounts" });
+    if (signer.toLowerCase() === account.toLowerCase()) return log("The signer must be a different wallet from the Deployer you are using now.");
+    await ethereum.request({ method: "wallet_switchEthereumChain", params: [{ chainId: "0x" + id.toString(16) }] });
+    const abi = [{ type: "function", name: "setSigner", stateMutability: "nonpayable", inputs: [{ name: "s", type: "address" }], outputs: [] },
+                 { type: "function", name: "signer", stateMutability: "view", inputs: [], outputs: [{ type: "address" }] }];
+    const pub = createPublicClient({ chain, transport: http(n.rpc) });
+    const w = createWalletClient({ account, chain, transport: custom(ethereum) });
+    await pub.simulateContract({ account, address: addr, abi, functionName: "setSigner", args: [signer] });
+    log("Confirm in your wallet…");
+    const hash = await w.writeContract({ address: addr, abi, functionName: "setSigner", args: [signer], type: "legacy", gasPrice: await pub.getGasPrice() });
+    await pub.waitForTransactionReceipt({ hash });
+    log("Signer is now " + await pub.readContract({ address: addr, abi, functionName: "signer" }) + "\nTx " + hash);
   } catch (e) { log("Error: " + (e.shortMessage || e.message)); }
 };
 </script></body></html>
