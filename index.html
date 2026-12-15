@@ -27,6 +27,10 @@ button.btn{font:700 19px system-ui,sans-serif;min-height:52px;min-width:220px;pa
 button.btn.alt{background:var(--pink);color:#fff}
 button.btn:disabled{opacity:.55;cursor:default}
 .small{font-size:14px;opacity:.8}
+.small a{color:var(--yel)}
+button.btn.sm{min-width:0;font-size:16px;min-height:46px;padding:8px 16px}
+#skinList{display:grid;gap:10px;width:100%}
+#boardList{margin:0;padding-left:28px;text-align:left;font-size:16px;line-height:1.7;min-width:220px}
 </style>
 </head>
 <body>
@@ -38,6 +42,25 @@ button.btn:disabled{opacity:.55;cursor:default}
   <p>60 seconds in a Bangkok soi. Swipe or tap left and right. Dodge taxis, tuk-tuks and potholes. Grab the coins.</p>
   <button class="btn" id="start">Tap to ride</button>
   <p class="small" id="bestTxt"></p>
+  <div class="row"><button class="btn alt sm" id="openShop">Skins</button><button class="btn alt sm" id="openBoard">Top 10</button></div>
+</div>
+
+<div id="shop" class="panel">
+  <div class="card">
+    <h2>Skins</h2>
+    <p class="small" id="shopNote">Connect a wallet to see your SOI.</p>
+    <div id="skinList"></div>
+    <button class="btn alt" id="closeShop">Back</button>
+  </div>
+</div>
+
+<div id="board" class="panel">
+  <div class="card">
+    <h2>Top 10 on KUB</h2>
+    <ol id="boardList"><li>Loading…</li></ol>
+    <p class="small" id="boardNote"></p>
+    <button class="btn alt" id="closeBoard">Back</button>
+  </div>
 </div>
 
 <div id="result" class="panel">
@@ -47,8 +70,8 @@ button.btn:disabled{opacity:.55;cursor:default}
     <div class="row"><span>🪙 <b id="resCoins">0</b></span><span>⚡ near misses <b id="resNear">0</b></span></div>
     <p class="small" id="resBest"></p>
     <button class="btn" id="again">Play again</button>
-    <button class="btn alt" id="save" disabled>Save to KUB</button>
-    <p class="small" id="saveNote">Saving on KUB Chain arrives in the next update.</p>
+    <button class="btn alt" id="save">Save to KUB</button>
+    <p class="small" id="saveNote">Saves your score and mints your coins as SOI.</p>
   </div>
 </div>
 
@@ -173,8 +196,85 @@ cv.addEventListener('pointerup', e => {
 
 // ---------- Panels ----------
 const $ = id => document.getElementById(id);
-function showPanel(id) { ['title', 'result'].forEach(p => $(p).classList.toggle('on', p === id)); }
-function startRun() { g = newRun(); state = 'play'; showPanel(null); beep(440, 0.08, 'triangle', 0.05); }
+function showPanel(id) { ['title', 'result', 'shop', 'board'].forEach(p => $(p).classList.toggle('on', p === id)); }
+// ---------- KUB chain (wallet.js loads only when needed) ----------
+let ticket = null, lastRun = null, savedRun = null;
+const chain = () => import('./wallet.js');
+function getTicket() {
+  ticket = null;
+  fetch('/api/start', { method: 'POST' }).then(r => r.ok ? r.json() : null).then(t => { ticket = t; }).catch(() => {});
+}
+function setNote(id, html) { $(id).innerHTML = html; }
+const link = (url, text) => `<a href="${url}" target="_blank" rel="noopener">${text}</a>`;
+async function doSave() {
+  if (!lastRun || !lastRun.ticket) return setNote('saveNote', 'This run cannot be saved (the server was offline when it started). Play again.');
+  const btn = $('save'); btn.disabled = true;
+  try {
+    const w = await chain();
+    const r = await w.saveRun(lastRun.ticket, lastRun.score, lastRun.coins, s => setNote('saveNote', s));
+    savedRun = lastRun; btn.textContent = 'Saved ✓';
+    setNote('saveNote', `Saved on KUB! +${lastRun.coins} SOI. ${link(r.url, 'View on KubScan')}`);
+  } catch (e) {
+    const w = await chain().catch(() => null);
+    setNote('saveNote', (w ? w.explain(e) : 'Could not load wallet code.') + ' Tap Save to retry.');
+    btn.disabled = false; btn.textContent = 'Retry save';
+  }
+}
+$('save').addEventListener('click', doSave);
+async function openShop() {
+  showPanel('shop'); state = 'shop';
+  const list = $('skinList');
+  const render = st => {
+    list.innerHTML = '';
+    SKINS.forEach((s, i) => {
+      const own = i === 0 || (st && st.owned[i]);
+      const b = document.createElement('button');
+      b.className = 'btn sm' + (save.skin === i ? '' : ' alt');
+      b.textContent = save.skin === i ? s.name + ' ✓' : own ? 'Use ' + s.name : 'Buy ' + s.name + ' (50 SOI)';
+      b.onclick = async () => {
+        if (own) { save.skin = i; writeSave(); return render(st); }
+        try {
+          const w = await chain();
+          const r = await w.buySkin(i, t => setNote('shopNote', t));
+          save.skin = i; writeSave();
+          setNote('shopNote', `Bought ${s.name}! ${link(r.url, 'View on KubScan')}`);
+          render(await w.shopState());
+        } catch (e) { const w = await chain().catch(() => null); setNote('shopNote', w ? w.explain(e) : 'Wallet code failed to load.'); }
+      };
+      list.appendChild(b);
+    });
+  };
+  render(null);
+  try {
+    const w = await chain();
+    setNote('shopNote', 'Connect your wallet…');
+    const st = await w.shopState();
+    setNote('shopNote', `You have ${st.soi} SOI.`);
+    render(st);
+  } catch (e) { const w = await chain().catch(() => null); setNote('shopNote', w ? w.explain(e) : 'Wallet code failed to load.'); }
+}
+async function openBoard() {
+  showPanel('board'); state = 'board';
+  $('boardList').innerHTML = '<li>Loading…</li>'; setNote('boardNote', '');
+  try {
+    const w = await chain();
+    const b = await w.leaderboard();
+    $('boardList').innerHTML = b.rows.length ? b.rows.map(r => `<li>${r.player.slice(0, 6)}…${r.player.slice(-4)} — <b>${r.score}</b></li>`).join('') : '<li>No scores yet. Be first!</li>';
+    setNote('boardNote', link(`${b.explorer}/address/${b.contract}`, 'Contract on KubScan'));
+  } catch (e) { $('boardList').innerHTML = ''; setNote('boardNote', 'Could not load: ' + (e.message || e)); }
+}
+const backToTitle = () => { state = 'title'; showPanel('title'); };
+$('openShop').addEventListener('click', openShop);
+$('openBoard').addEventListener('click', openBoard);
+$('closeShop').addEventListener('click', backToTitle);
+$('closeBoard').addEventListener('click', backToTitle);
+getTicket();
+function startRun() {
+  g = newRun(); g.ticket = ticket; state = 'play'; showPanel(null); beep(440, 0.08, 'triangle', 0.05);
+  $('save').disabled = false; $('save').textContent = 'Save to KUB';
+  setNote('saveNote', 'Saves your score and mints your coins as SOI.');
+  getTicket();
+}
 $('start').addEventListener('click', startRun);
 $('again').addEventListener('click', startRun);
 $('bestTxt').textContent = save.best ? 'Best: ' + save.best : '';
@@ -185,6 +285,7 @@ function endRun(finished) {
   const score = totalScore();
   const isBest = score > save.best;
   if (isBest) { save.best = score; writeSave(); }
+  lastRun = { ticket: g.ticket, score, coins: Math.min(g.coinCount, MAX_COINS) };
   setTimeout(() => {
     state = 'result';
     $('resTitle').textContent = finished ? 'You made it! +' + SCORE.finish : 'Crashed!';
@@ -391,7 +492,7 @@ function draw() {
 let last = performance.now(), titleScroll = 0;
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
-  if (state === 'title' || !g) { g = g || newRun(); titleScroll = (titleScroll + 120 * dt) % 80; g.scroll = titleScroll; }
+  if (state === 'title' || state === 'shop' || state === 'board' || !g) { g = g || newRun(); titleScroll = (titleScroll + 120 * dt) % 80; g.scroll = titleScroll; }
   update(dt); draw();
   requestAnimationFrame(frame);
 }

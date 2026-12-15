@@ -1,0 +1,115 @@
+// Loaded only when the player taps Save, Shop or Leaderboard, so first play stays fast.
+import { createWalletClient, createPublicClient, custom, http, defineChain, formatEther, parseEther } from "https://esm.sh/viem@2.21.0";
+
+const ABI = [
+  { type: "function", name: "claimRun", stateMutability: "nonpayable", inputs: [
+    { name: "runId", type: "bytes32" }, { name: "score", type: "uint256" }, { name: "coins", type: "uint256" },
+    { name: "deadline", type: "uint256" }, { name: "signature", type: "bytes" }], outputs: [] },
+  { type: "function", name: "buySkin", stateMutability: "nonpayable", inputs: [{ name: "skinId", type: "uint8" }], outputs: [] },
+  { type: "function", name: "balanceOf", stateMutability: "view", inputs: [{ name: "a", type: "address" }], outputs: [{ type: "uint256" }] },
+  { type: "function", name: "ownsSkin", stateMutability: "view", inputs: [{ name: "a", type: "address" }, { name: "id", type: "uint8" }], outputs: [{ type: "bool" }] },
+  { type: "function", name: "leaderboard", stateMutability: "view", inputs: [], outputs: [{ type: "tuple[10]", components: [
+    { name: "player", type: "address" }, { name: "score", type: "uint256" }] }] },
+];
+
+let cfg, chain, pub;
+async function config() {
+  if (cfg) return cfg;
+  const r = await fetch("/api/config");
+  if (!r.ok) throw new Error("Server not reachable");
+  cfg = await r.json();
+  if (!cfg.contract) throw new Error("Contract address not set on the server yet");
+  chain = defineChain({
+    id: cfg.chainId, name: cfg.chainId === 96 ? "KUB Mainnet" : "KUB Testnet",
+    nativeCurrency: { name: "KUB", symbol: cfg.chainId === 96 ? "KUB" : "tKUB", decimals: 18 },
+    rpcUrls: { default: { http: [cfg.rpc] } },
+    blockExplorers: { default: { name: "KubScan", url: cfg.explorer } },
+  });
+  pub = createPublicClient({ chain, transport: http(cfg.rpc) });
+  return cfg;
+}
+
+export function hasWallet() { return !!window.ethereum; }
+
+async function wallet() {
+  await config();
+  if (!window.ethereum) throw Object.assign(new Error("nowallet"), { kind: "nowallet" });
+  const [account] = await window.ethereum.request({ method: "eth_requestAccounts" });
+  const hex = "0x" + chain.id.toString(16);
+  const current = await window.ethereum.request({ method: "eth_chainId" });
+  if (current.toLowerCase() !== hex) {
+    try {
+      await window.ethereum.request({ method: "wallet_switchEthereumChain", params: [{ chainId: hex }] });
+    } catch (e) {
+      if (e.code !== 4902 && !String(e.message).includes("Unrecognized")) throw e;
+      await window.ethereum.request({ method: "wallet_addEthereumChain", params: [{
+        chainId: hex, chainName: chain.name, nativeCurrency: chain.nativeCurrency,
+        rpcUrls: [cfg.rpc], blockExplorerUrls: [cfg.explorer] }] });
+    }
+  }
+  return createWalletClient({ account, chain, transport: custom(window.ethereum) });
+}
+
+// KUB has no EIP-1559: legacy tx, gas price read from the node, staticCall (simulate) first.
+async function send(w, functionName, args) {
+  const { request } = await pub.simulateContract({ account: w.account, address: cfg.contract, abi: ABI, functionName, args });
+  const gasPrice = await pub.getGasPrice();
+  const hash = await w.writeContract({ ...request, type: "legacy", gasPrice });
+  return hash;
+}
+
+export function explain(e) {
+  const m = String((e && (e.shortMessage || e.message)) || e);
+  if (e && e.kind === "nowallet") return "No wallet found. On a phone, open this page inside your wallet app's browser (for example MetaMask → Browser).";
+  if (e && (e.code === 4001 || /reject|denied/i.test(m))) return "You cancelled the request in your wallet.";
+  if (/insufficient funds|exceeds the balance/i.test(m)) return "Not enough KUB for gas. Add a little KUB to this wallet and try again.";
+  if (/daily limit/i.test(m)) return "You reached today's limit of 500 SOI. Come back tomorrow.";
+  if (/claim expired/i.test(m)) return "This save expired. Tap Retry to get a fresh one.";
+  if (/already claimed/i.test(m)) return "This run is already saved.";
+  if (/ERC20InsufficientBalance/i.test(m)) return "You need 50 SOI for a skin. Play and save more runs.";
+  if (/already owned/i.test(m)) return "You already own this skin.";
+  return m.length > 160 ? m.slice(0, 160) + "…" : m;
+}
+
+// onStep(text) reports progress for the UI.
+export async function saveRun(ticket, score, coins, onStep) {
+  onStep("Connect your wallet…");
+  const w = await wallet();
+  onStep("Checking your run…");
+  const r = await fetch("/api/claim", { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ player: w.account.address, runId: ticket.runId, startedAt: ticket.startedAt, mac: ticket.mac, score, coins }) });
+  const s = await r.json();
+  if (!r.ok) throw new Error(s.error || "Server refused the run");
+  onStep("Confirm in your wallet…");
+  const hash = await send(w, "claimRun", [s.runId, BigInt(s.score), BigInt(s.coins), BigInt(s.deadline), s.signature]);
+  onStep("Saving on KUB…");
+  const rc = await pub.waitForTransactionReceipt({ hash });
+  if (rc.status !== "success") throw new Error("Transaction failed on chain");
+  return { hash, url: `${cfg.explorer}/tx/${hash}` };
+}
+
+export async function shopState() {
+  const w = await wallet();
+  const a = w.account.address;
+  const [bal, ...owned] = await Promise.all([
+    pub.readContract({ address: cfg.contract, abi: ABI, functionName: "balanceOf", args: [a] }),
+    ...[0, 1, 2].map(id => pub.readContract({ address: cfg.contract, abi: ABI, functionName: "ownsSkin", args: [a, id] })),
+  ]);
+  return { address: a, soi: Number(formatEther(bal)), owned };
+}
+
+export async function buySkin(id, onStep) {
+  const w = await wallet();
+  onStep("Confirm in your wallet…");
+  const hash = await send(w, "buySkin", [id]);
+  onStep("Buying…");
+  const rc = await pub.waitForTransactionReceipt({ hash });
+  if (rc.status !== "success") throw new Error("Transaction failed on chain");
+  return { hash, url: `${cfg.explorer}/tx/${hash}` };
+}
+
+export async function leaderboard() {
+  await config();
+  const rows = await pub.readContract({ address: cfg.contract, abi: ABI, functionName: "leaderboard" });
+  return { rows: rows.filter(r => r.score > 0n).map(r => ({ player: r.player, score: Number(r.score) })), explorer: cfg.explorer, contract: cfg.contract };
+}

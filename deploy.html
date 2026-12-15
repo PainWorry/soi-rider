@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Soi Rider contract deploy</title>
+<style>
+body{margin:0;font:16px/1.5 system-ui,sans-serif;background:#302f38;color:#f6f2f5;padding:24px}
+main{max-width:620px;margin:auto;display:grid;gap:14px}
+h1{color:#ffd426;margin:0}label{display:grid;gap:4px}
+input,select{font:16px system-ui;padding:10px;border-radius:8px;border:0}
+button{font:700 17px system-ui;min-height:48px;border:0;border-radius:10px;background:#ffd426;color:#1f1d25;cursor:pointer}
+#log{background:#1b1a20;padding:12px;border-radius:8px;white-space:pre-wrap;overflow-wrap:anywhere;min-height:60px}
+a{color:#ffd426}
+</style></head><body><main>
+<h1>Deploy SoiRider</h1>
+<p>Your wallet signs the deploy. No private key leaves your wallet. Use the <b>deployer</b> wallet here, not the score signer.</p>
+<label>Network<select id="net"><option value="25925">KUB Testnet (25925)</option><option value="96">KUB Mainnet (96) — real KUB</option></select></label>
+<label>Score signer address (public address only)<input id="signer" placeholder="0x…" autocomplete="off"></label>
+<button id="go">Connect wallet and deploy</button>
+<div id="log">Ready.</div>
+</main>
+<script type="module">
+import { createWalletClient, createPublicClient, custom, http, defineChain, isAddress } from "https://esm.sh/viem@2.21.0";
+const NETS = {
+  25925: { name: "KUB Testnet", rpc: "https://rpc-testnet.bitkubchain.io", explorer: "https://testnet.kubscan.com", sym: "tKUB" },
+  96: { name: "KUB Mainnet", rpc: "https://rpc.bitkubchain.io", explorer: "https://www.kubscan.com", sym: "KUB" },
+};
+const log = t => { document.getElementById("log").textContent = t; };
+document.getElementById("go").onclick = async () => {
+  try {
+    const id = Number(document.getElementById("net").value), n = NETS[id];
+    const signer = document.getElementById("signer").value.trim();
+    if (!isAddress(signer)) return log("Enter the score signer's public address (0x…, 42 characters).");
+    if (id === 96 && !window.confirm("This spends REAL KUB on mainnet. Continue?")) return log("Cancelled.");
+    if (!window.ethereum) return log("No wallet found. Open this page in a browser with MetaMask.");
+    const chain = defineChain({ id, name: n.name, nativeCurrency: { name: "KUB", symbol: n.sym, decimals: 18 }, rpcUrls: { default: { http: [n.rpc] } } });
+    const [account] = await ethereum.request({ method: "eth_requestAccounts" });
+    const hex = "0x" + id.toString(16);
+    try { await ethereum.request({ method: "wallet_switchEthereumChain", params: [{ chainId: hex }] }); }
+    catch (e) { await ethereum.request({ method: "wallet_addEthereumChain", params: [{ chainId: hex, chainName: n.name, nativeCurrency: chain.nativeCurrency, rpcUrls: [n.rpc], blockExplorerUrls: [n.explorer] }] }); }
+    log("Loading contract build…");
+    const art = await (await fetch("./abi/SoiRider.json")).json();
+    const pub = createPublicClient({ chain, transport: http(n.rpc) });
+    const w = createWalletClient({ account, chain, transport: custom(ethereum) });
+    const gasPrice = await pub.getGasPrice();
+    log(`Confirm the deploy in your wallet (legacy tx, gas price ${Number(gasPrice) / 1e9} gwei)…`);
+    const hash = await w.deployContract({ abi: art.abi, bytecode: art.bytecode, args: [signer], type: "legacy", gasPrice });
+    log("Waiting for the block… tx " + hash);
+    const rc = await pub.waitForTransactionReceipt({ hash });
+    if (rc.status !== "success") return log("Deploy failed on chain. Tx: " + hash);
+    document.getElementById("log").innerHTML = `Deployed on ${n.name}.\nContract address: <b>${rc.contractAddress}</b>\n<a href="${n.explorer}/address/${rc.contractAddress}" target="_blank" rel="noopener">Open on KubScan</a>\n\nPaste the address back to Claude.`;
+  } catch (e) { log("Error: " + (e.shortMessage || e.message)); }
+};
+</script></body></html>

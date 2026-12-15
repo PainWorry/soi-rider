@@ -1,0 +1,9 @@
+node_modules/
+contracts/node_modules/
+contracts/artifacts/
+contracts/cache/
+.env
+.env.*
+*.keystore
+keystore/
+.vercel

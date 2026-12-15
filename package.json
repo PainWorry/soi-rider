@@ -1,0 +1,11 @@
+{
+  "name": "soi-rider",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vercel dev"
+  },
+  "dependencies": {
+    "viem": "2.21.0"
+  }
+}
