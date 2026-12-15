@@ -88,7 +88,7 @@ export async function saveRun(ticket, score, coins, onStep) {
   if (!r.ok) throw new Error(s.error || "Server refused the run");
   onStep("Confirm in your wallet…");
   const hash = await send(w, "claimRun", [s.runId, BigInt(s.score), BigInt(s.coins), BigInt(s.deadline), s.signature]);
-  onStep("Saving on KUB…");
+  onStep(`Saving on KUB… <a href="${cfg.explorer}/tx/${hash}" target="_blank" rel="noopener">View tx</a>`);
   const rc = await pub.waitForTransactionReceipt({ hash });
   if (rc.status !== "success") throw new Error("Transaction failed on chain");
   return { hash, url: `${cfg.explorer}/tx/${hash}` };
@@ -108,7 +108,7 @@ export async function buySkin(id, onStep) {
   const w = await wallet();
   onStep("Confirm in your wallet…");
   const hash = await send(w, "buySkin", [id]);
-  onStep("Buying…");
+  onStep(`Buying… <a href="${cfg.explorer}/tx/${hash}" target="_blank" rel="noopener">View tx</a>`);
   const rc = await pub.waitForTransactionReceipt({ hash });
   if (rc.status !== "success") throw new Error("Transaction failed on chain");
   return { hash, url: `${cfg.explorer}/tx/${hash}` };
@@ -136,7 +136,7 @@ export async function buySkinUSDT(id, onStep) {
   }
   onStep("Confirm the USDT purchase in your wallet…");
   const hash = await send(w, "buySkinUSDT", [id]);
-  onStep("Buying with USDT…");
+  onStep(`Buying with USDT… <a href="${cfg.explorer}/tx/${hash}" target="_blank" rel="noopener">View tx</a>`);
   const rc = await pub.waitForTransactionReceipt({ hash });
   if (rc.status !== "success") throw new Error("Transaction failed on chain");
   return { hash, url: `${cfg.explorer}/tx/${hash}` };

@@ -239,7 +239,7 @@ async function openShop() {
           const r = await w.buySkin(i, t => setNote('shopNote', t));
           save.skin = i; writeSave();
           setNote('shopNote', `Bought ${s.name}! ${link(r.url, 'View on KubScan')}`);
-          render(await w.shopState());
+          render(await w.shopState().catch(() => st));
         } catch (e) { const w = await chain().catch(() => null); setNote('shopNote', w ? w.explain(e) : 'Wallet code failed to load.'); }
       };
       list.appendChild(b);
@@ -253,7 +253,7 @@ async function openShop() {
             const r = await w.buySkinUSDT(i, t => setNote('shopNote', t));
             save.skin = i; writeSave();
             setNote('shopNote', `Bought ${s.name} with USDT! ${link(r.url, 'View on KubScan')}`);
-            render(await w.shopState());
+            render(await w.shopState().catch(() => st));
           } catch (e) { const w = await chain().catch(() => null); setNote('shopNote', w ? w.explain(e) : 'Wallet code failed to load.'); }
         };
         list.appendChild(u);

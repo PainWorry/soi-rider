@@ -5,6 +5,8 @@
 - Shop shows a second button "Buy X (0.01 USDT)". wallet.js resets an old allowance to 0 before approve (classic Tether rule).
 - **Mainnet contract:** `0x82871eb00b1c1bd5291cb02401be91c6b47c2eb0` (chain 96). Signer `0x5300…AF65`, owner Deployer `0xBd73…bbbb`, USDT `0x21Cd…350B`. Deploy cost ~0.055 KUB.
   Note: same address as the old first testnet contract, because the Deployer's nonce was 0 on both chains.
+- **First mainnet txs:** save `0xd51f4e773d5041dc930e2f146f23f56a94f56b5d73e0b028f3bc7b3c4ade97ee`, USDT skin buy `0x04d7dbf58e42ca9a2166fcdcccab411be91a83617626e2a429def66de237a9be`.
+- Fix: tx link now shows as soon as the wallet sends (before the block), so a slow receipt or refresh error can no longer hide it.
 - **Wallet note:** MetaMask error "method and/or account has not been authorized" = the site was still connected for the old testnet/account. Fix: disconnect the site in MetaMask, reconnect with the Deployer, switch to KUB Mainnet (96), reload.
 
 ## Slice 2 – KUB Testnet: save, skins, leaderboard (2026-12-15)
@@ -25,3 +27,4 @@
 - Result screen: score, coins, near misses, Play again. The Save to KUB button is shown but turned off until Phase 2.
 - Sound is made in code, with a mute button. All art is drawn in code.
 - Save key `soiRider.save.v1`: `muted`, `best`, `skin` (0–2).
+
