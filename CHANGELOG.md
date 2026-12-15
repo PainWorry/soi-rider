@@ -1,5 +1,12 @@
 # Changelog
 
+## Slice 3 – KUB Mainnet + USDT skin (2026-12-15)
+- Contract adds `buySkinUSDT(skinId)`: pays 0.01 USDT (6 decimals) to the owner. Constructor is now `(signer, usdt)`; zero usdt = shop off (testnet). 7 tests pass (Tether-style mock).
+- Shop shows a second button "Buy X (0.01 USDT)". wallet.js resets an old allowance to 0 before approve (classic Tether rule).
+- **Mainnet contract:** `0x82871eb00b1c1bd5291cb02401be91c6b47c2eb0` (chain 96). Signer `0x5300…AF65`, owner Deployer `0xBd73…bbbb`, USDT `0x21Cd…350B`. Deploy cost ~0.055 KUB.
+  Note: same address as the old first testnet contract, because the Deployer's nonce was 0 on both chains.
+- **Wallet note:** MetaMask error "method and/or account has not been authorized" = the site was still connected for the old testnet/account. Fix: disconnect the site in MetaMask, reconnect with the Deployer, switch to KUB Mainnet (96), reload.
+
 ## Slice 2 – KUB Testnet: save, skins, leaderboard (2026-12-15)
 - Contract `contracts/contracts/SoiRider.sol` (kit source as-is). Hardhat 2, solc 0.8.24, evmVersion istanbul, OZ 5.0.2. 6 tests pass.
 - `/api/start` gives a signed run ticket; `/api/claim` checks it (HMAC, age < 10 min, plausible score, coins ≤ 100) and signs the EIP-712 claim.
