@@ -6,6 +6,7 @@
 - Title **Cats** button → grid to pick a cat; **+ Add cat**: PNG face only (no crop, no eraser), a name, and up to 4 voice clips (record or upload, ≥0.3 s, plays the first 2 s). No clips → Mok's meows.
 - New `cats.js`. New localStorage key `soiRider.cats.v1` `{pick, list:[{id,name,face}]}` (face = 256 px PNG dataURL). IndexedDB `soiRiderCats` / `voices`, keyed by cat id.
 - Free cat names: any text (Thai, emoji), up to 40 chars. Tap any cat's name (✏️) to rename it, the default cat included (new save field `mokName` in `soiRider.cats.v1`).
+- Pitch slides: `pitch/index.html` (5 slides, ← → keys, F full screen, QR to the game bottom-right; QR image `pitch/qr.png`).
 - In-game ⏸ pause button (next to mute; also Esc/P, and auto-pause when the app goes to the background). Pause panel: Resume, or Stop run · Main menu (a stopped run is not saved).
 - `?shot=ride` / `?shot=cats` URL opens that screen, for store screenshots. 3 screenshots in `deliverable/` (`soi-rider_shot1_title/2_ride/3_cats.png`, 1920×1080).
 - Cover image 1920×1080: `deliverable/soi-rider_cover_1920x1080.png` (rendered from `scripts/cover.html`). KUB Store answers: `docs/kubstore.md`.
