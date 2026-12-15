@@ -1,0 +1,33 @@
+﻿<!DOCTYPE html>
+<html><head><meta charset="utf-8"><style>
+html,body{margin:0;width:1920px;height:1080px;overflow:hidden;font-family:"Segoe UI",system-ui,sans-serif}
+body{background:repeating-linear-gradient(90deg,#2f2e3a 0 300px,#34333f 300px 600px);position:relative}
+.road{position:absolute;left:1180px;top:0;width:520px;height:1080px;background:#2a2933;border-left:14px solid #e33;border-right:14px solid #e33}
+.dash{position:absolute;width:10px;height:1080px;top:0;background:repeating-linear-gradient(#ccc 0 70px,transparent 70px 140px)}
+.phone{position:absolute;left:1240px;top:60px;width:420px;height:960px;border-radius:44px;border:14px solid #111;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+.phone iframe{width:375px;height:892px;border:0;transform:scale(1.045);transform-origin:0 0;margin-left:0}
+h1{position:absolute;left:110px;top:170px;margin:0;font-size:190px;line-height:.95;color:#ffd23f;text-shadow:10px 10px 0 #ff5c9f,16px 16px 0 #000;letter-spacing:4px}
+p{position:absolute;left:120px;top:590px;margin:0;width:900px;font-size:50px;font-weight:700;color:#fff;line-height:1.25}
+.tags{position:absolute;left:120px;top:810px;display:flex;gap:22px}
+.tags span{background:#ff5c9f;color:#fff;font-size:36px;font-weight:800;padding:14px 30px;border-radius:18px}
+.tags span.y{background:#ffd23f;color:#1b1a22}
+.cat{position:absolute;left:880px;top:120px;width:300px;transform:rotate(-10deg);filter:drop-shadow(8px 10px 0 rgba(0,0,0,.5))}
+</style></head><body>
+<div class="road"><div class="dash" style="left:168px"></div><div class="dash" style="left:338px"></div></div>
+<h1>SOI<br>RIDER</h1>
+<p>Dodge Bangkok traffic with your cat on your shoulder.</p>
+<div class="tags"><span class="y">KUB Mainnet</span><span>USDT</span><span>Solana</span></div>
+<img class="cat" id="cat" alt="">
+<div class="phone"><iframe src="https://soi-rider.vercel.app/?cover=1"></iframe></div>
+<script>
+// cat face with white background cleared, same as the game
+const i = new Image(); i.onload = () => { const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const x = c.getContext('2d'); x.drawImage(i, 0, 0);
+  const d = x.getImageData(0, 0, c.width, c.height), a = d.data, W = c.width, H = c.height, seen = new Uint8Array(W * H), st = [];
+  for (let k = 0; k < W; k++) st.push(k, (H - 1) * W + k); for (let k = 0; k < H; k++) st.push(k * W, k * W + W - 1);
+  while (st.length) { const p = st.pop(); if (seen[p]) continue; seen[p] = 1; const o = p * 4; if (a[o] < 225 || a[o+1] < 225 || a[o+2] < 225) continue; a[o+3] = 0;
+    const px = p % W, py = (p / W) | 0; if (px > 0) st.push(p - 1); if (px < W - 1) st.push(p + 1); if (py > 0) st.push(p - W); if (py < H - 1) st.push(p + W); }
+  x.putImageData(d, 0, 0); document.getElementById('cat').src = c.toDataURL(); };
+i.src = '../assets/cat-face.webp';
+</script>
+</body></html>
+
