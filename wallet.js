@@ -6,6 +6,10 @@ const ABI = [
     { name: "runId", type: "bytes32" }, { name: "score", type: "uint256" }, { name: "coins", type: "uint256" },
     { name: "deadline", type: "uint256" }, { name: "signature", type: "bytes" }], outputs: [] },
   { type: "function", name: "buySkin", stateMutability: "nonpayable", inputs: [{ name: "skinId", type: "uint8" }], outputs: [] },
+  { type: "function", name: "buySkinUSDT", stateMutability: "nonpayable", inputs: [{ name: "skinId", type: "uint8" }], outputs: [] },
+  { type: "function", name: "usdt", stateMutability: "view", inputs: [], outputs: [{ type: "address" }] },
+  { type: "function", name: "allowance", stateMutability: "view", inputs: [{ name: "o", type: "address" }, { name: "s", type: "address" }], outputs: [{ type: "uint256" }] },
+  { type: "function", name: "approve", stateMutability: "nonpayable", inputs: [{ name: "s", type: "address" }, { name: "a", type: "uint256" }], outputs: [] },
   { type: "function", name: "balanceOf", stateMutability: "view", inputs: [{ name: "a", type: "address" }], outputs: [{ type: "uint256" }] },
   { type: "function", name: "ownsSkin", stateMutability: "view", inputs: [{ name: "a", type: "address" }, { name: "id", type: "uint8" }], outputs: [{ type: "bool" }] },
   { type: "function", name: "leaderboard", stateMutability: "view", inputs: [], outputs: [{ type: "tuple[10]", components: [
@@ -51,8 +55,8 @@ async function wallet() {
 }
 
 // KUB has no EIP-1559: legacy tx, gas price read from the node, staticCall (simulate) first.
-async function send(w, functionName, args) {
-  const { request } = await pub.simulateContract({ account: w.account, address: cfg.contract, abi: ABI, functionName, args });
+async function send(w, functionName, args, address = cfg.contract) {
+  const { request } = await pub.simulateContract({ account: w.account, address, abi: ABI, functionName, args });
   const gasPrice = await pub.getGasPrice();
   const hash = await w.writeContract({ ...request, type: "legacy", gasPrice });
   return hash;
@@ -67,6 +71,8 @@ export function explain(e) {
   if (/claim expired/i.test(m)) return "This save expired. Tap Retry to get a fresh one.";
   if (/already claimed/i.test(m)) return "This run is already saved.";
   if (/ERC20InsufficientBalance/i.test(m)) return "You need 50 SOI for a skin. Play and save more runs.";
+  if (/usdt shop off/i.test(m)) return "USDT shop is only on mainnet.";
+  if (/allowance|transfer amount exceeds|balance/i.test(m) && /usdt|transferFrom/i.test(m)) return "You need 0.01 USDT (on KUB) for this skin.";
   if (/already owned/i.test(m)) return "You already own this skin.";
   return m.length > 160 ? m.slice(0, 160) + "…" : m;
 }
@@ -103,6 +109,34 @@ export async function buySkin(id, onStep) {
   onStep("Confirm in your wallet…");
   const hash = await send(w, "buySkin", [id]);
   onStep("Buying…");
+  const rc = await pub.waitForTransactionReceipt({ hash });
+  if (rc.status !== "success") throw new Error("Transaction failed on chain");
+  return { hash, url: `${cfg.explorer}/tx/${hash}` };
+}
+
+const USDT_PRICE = 10_000n; // 0.01 USDT, 6 decimals
+const ZERO = "0x0000000000000000000000000000000000000000";
+// Classic Tether: approve only from 0, so reset first if an old allowance is left.
+export async function buySkinUSDT(id, onStep) {
+  const w = await wallet();
+  const usdt = await pub.readContract({ address: cfg.contract, abi: ABI, functionName: "usdt" });
+  if (usdt === ZERO) throw new Error("usdt shop off");
+  const a = w.account.address;
+  const bal = await pub.readContract({ address: usdt, abi: ABI, functionName: "balanceOf", args: [a] });
+  if (bal < USDT_PRICE) throw new Error("You need 0.01 USDT (on KUB) for this skin.");
+  let allow = await pub.readContract({ address: usdt, abi: ABI, functionName: "allowance", args: [a, cfg.contract] });
+  if (allow > 0n && allow < USDT_PRICE) {
+    onStep("Step 1/3: reset USDT approval in your wallet…");
+    await pub.waitForTransactionReceipt({ hash: await send(w, "approve", [cfg.contract, 0n], usdt) });
+    allow = 0n;
+  }
+  if (allow < USDT_PRICE) {
+    onStep("Approve 0.01 USDT in your wallet…");
+    await pub.waitForTransactionReceipt({ hash: await send(w, "approve", [cfg.contract, USDT_PRICE], usdt) });
+  }
+  onStep("Confirm the USDT purchase in your wallet…");
+  const hash = await send(w, "buySkinUSDT", [id]);
+  onStep("Buying with USDT…");
   const rc = await pub.waitForTransactionReceipt({ hash });
   if (rc.status !== "success") throw new Error("Transaction failed on chain");
   return { hash, url: `${cfg.explorer}/tx/${hash}` };

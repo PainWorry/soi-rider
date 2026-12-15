@@ -24,8 +24,8 @@ a{color:#ffd426}
 <script type="module">
 import { createWalletClient, createPublicClient, custom, http, defineChain, isAddress } from "https://esm.sh/viem@2.21.0";
 const NETS = {
-  25925: { name: "KUB Testnet", rpc: "https://rpc-testnet.bitkubchain.io", explorer: "https://testnet.kubscan.com", sym: "tKUB" },
-  96: { name: "KUB Mainnet", rpc: "https://rpc.bitkubchain.io", explorer: "https://www.kubscan.com", sym: "KUB" },
+  25925: { name: "KUB Testnet", rpc: "https://rpc-testnet.bitkubchain.io", explorer: "https://testnet.kubscan.com", sym: "tKUB", usdt: "0x0000000000000000000000000000000000000000" },
+  96: { name: "KUB Mainnet", rpc: "https://rpc.bitkubchain.io", explorer: "https://www.kubscan.com", sym: "KUB", usdt: "0x21CdC3706B8C7B1836Df0E533Dd884069521350B" },
 };
 const log = t => { document.getElementById("log").textContent = t; };
 document.getElementById("go").onclick = async () => {
@@ -46,7 +46,7 @@ document.getElementById("go").onclick = async () => {
     const w = createWalletClient({ account, chain, transport: custom(ethereum) });
     const gasPrice = await pub.getGasPrice();
     log(`Confirm the deploy in your wallet (legacy tx, gas price ${Number(gasPrice) / 1e9} gwei)…`);
-    const hash = await w.deployContract({ abi: art.abi, bytecode: art.bytecode, args: [signer], type: "legacy", gasPrice });
+    const hash = await w.deployContract({ abi: art.abi, bytecode: art.bytecode, args: [signer, n.usdt], type: "legacy", gasPrice });
     log("Waiting for the block… tx " + hash);
     const rc = await pub.waitForTransactionReceipt({ hash });
     if (rc.status !== "success") return log("Deploy failed on chain. Tx: " + hash);

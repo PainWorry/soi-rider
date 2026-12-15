@@ -243,6 +243,21 @@ async function openShop() {
         } catch (e) { const w = await chain().catch(() => null); setNote('shopNote', w ? w.explain(e) : 'Wallet code failed to load.'); }
       };
       list.appendChild(b);
+      if (!own) {
+        const u = document.createElement('button');
+        u.className = 'btn sm alt';
+        u.textContent = 'Buy ' + s.name + ' (0.01 USDT)';
+        u.onclick = async () => {
+          try {
+            const w = await chain();
+            const r = await w.buySkinUSDT(i, t => setNote('shopNote', t));
+            save.skin = i; writeSave();
+            setNote('shopNote', `Bought ${s.name} with USDT! ${link(r.url, 'View on KubScan')}`);
+            render(await w.shopState());
+          } catch (e) { const w = await chain().catch(() => null); setNote('shopNote', w ? w.explain(e) : 'Wallet code failed to load.'); }
+        };
+        list.appendChild(u);
+      }
     });
   };
   render(null);

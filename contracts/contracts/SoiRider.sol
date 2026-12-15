@@ -5,6 +5,7 @@ import "@openzeppelin/contracts/token/ERC20/ERC20.sol";
 import "@openzeppelin/contracts/access/Ownable.sol";
 import "@openzeppelin/contracts/utils/cryptography/EIP712.sol";
 import "@openzeppelin/contracts/utils/cryptography/ECDSA.sol";
+import "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
 
 /// Game coin, score board and skin shop in one contract.
 contract SoiRider is ERC20, Ownable, EIP712 {
@@ -18,6 +19,10 @@ contract SoiRider is ERC20, Ownable, EIP712 {
     uint256 public constant SKIN_PRICE = 50 ether; // 50 coins, 18 decimals
     uint8 public constant SKIN_COUNT = 3;          // skin ids 0, 1, 2
 
+    /// Bridged USDT on KUB (6 decimals). Zero address = USDT shop off (testnet).
+    IERC20 public immutable usdt;
+    uint256 public constant USDT_SKIN_PRICE = 10_000; // 0.01 USDT
+
     address public signer;
     Entry[10] private board;
     mapping(bytes32 => bool) public usedRun;
@@ -28,11 +33,13 @@ contract SoiRider is ERC20, Ownable, EIP712 {
     event RunClaimed(address indexed player, bytes32 indexed runId, uint256 score, uint256 coins);
     event SkinBought(address indexed player, uint8 skinId);
     event SignerChanged(address signer);
+    event SkinBoughtUSDT(address indexed player, uint8 skinId, uint256 amount);
 
-    constructor(address signer_)
+    constructor(address signer_, address usdt_)
         ERC20("Soi Coin", "SOI") Ownable(msg.sender) EIP712("SoiRider", "1")
     {
         _setSigner(signer_);
+        usdt = IERC20(usdt_);
     }
 
     function setSigner(address signer_) external onlyOwner { _setSigner(signer_); }
@@ -74,6 +81,16 @@ contract SoiRider is ERC20, Ownable, EIP712 {
         ownsSkin[msg.sender][skinId] = true;
         _burn(msg.sender, SKIN_PRICE);
         emit SkinBought(msg.sender, skinId);
+    }
+
+    /// Pays 0.01 USDT to the owner. Player must approve this contract first.
+    function buySkinUSDT(uint8 skinId) external {
+        require(address(usdt) != address(0), "usdt shop off");
+        require(skinId < SKIN_COUNT, "unknown skin");
+        require(!ownsSkin[msg.sender][skinId], "already owned");
+        ownsSkin[msg.sender][skinId] = true;
+        SafeERC20.safeTransferFrom(usdt, msg.sender, owner(), USDT_SKIN_PRICE);
+        emit SkinBoughtUSDT(msg.sender, skinId, USDT_SKIN_PRICE);
     }
 
     function leaderboard() external view returns (Entry[10] memory) { return board; }

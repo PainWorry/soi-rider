@@ -4,7 +4,7 @@ const { createWalletClient, createPublicClient, custom, parseEther, keccak256, t
 const { privateKeyToAccount, generatePrivateKey } = require("viem/accounts");
 
 describe("SoiRider", function () {
-  let pub, owner, player, signer, address, abi, chainId;
+  let usdt, mabi, pub, owner, player, signer, address, abi, chainId;
 
   before(async () => {
     const art = await hre.artifacts.readArtifact("SoiRider");
@@ -16,7 +16,11 @@ describe("SoiRider", function () {
     owner = createWalletClient({ account: a0, transport });
     player = createWalletClient({ account: a1, transport });
     signer = privateKeyToAccount(generatePrivateKey());
-    const hash = await owner.deployContract({ abi, bytecode: art.bytecode, args: [signer.address], chain: null, type: "legacy" });
+    const m = await hre.artifacts.readArtifact("MockTetherUSDT");
+    mabi = m.abi;
+    const mh = await owner.deployContract({ abi: m.abi, bytecode: m.bytecode, chain: null, type: "legacy" });
+    usdt = (await pub.waitForTransactionReceipt({ hash: mh })).contractAddress;
+    const hash = await owner.deployContract({ abi, bytecode: art.bytecode, args: [signer.address, usdt], chain: null, type: "legacy" });
     address = (await pub.waitForTransactionReceipt({ hash })).contractAddress;
   });
 
@@ -67,6 +71,18 @@ describe("SoiRider", function () {
     assert.equal(await read("ownsSkin", [player.account.address, 1]), true);
     assert.equal(await read("balanceOf", [player.account.address]), parseEther("10"));
     await rejects(player.writeContract({ address, abi, functionName: "buySkin", args: [2], chain: null, type: "legacy" }), "ERC20InsufficientBalance");
+  });
+
+  it("buys a skin with 0.01 USDT paid to owner", async () => {
+    const w = (fn, args, who = player, to = usdt, a = mabi) => who.writeContract({ address: to, abi: a, functionName: fn, args, chain: null, type: "legacy" });
+    await w("mint", [player.account.address, 1_000_000n]);
+    await rejects(w("buySkinUSDT", [2], player, address, abi), "allowance");
+    await w("approve", [address, 10_000n]);
+    await w("buySkinUSDT", [2], player, address, abi);
+    assert.equal(await read("ownsSkin", [player.account.address, 2]), true);
+    const bal = a => pub.readContract({ address: usdt, abi: mabi, functionName: "balanceOf", args: [a] });
+    assert.equal(await bal(owner.account.address), 10_000n);
+    assert.equal(await bal(player.account.address), 990_000n);
   });
 
   it("bytecode has no PUSH0 (istanbul)", async () => {
