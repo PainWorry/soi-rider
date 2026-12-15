@@ -6,6 +6,7 @@
 - Title **Cats** button → grid to pick a cat; **+ Add cat**: PNG face only (no crop, no eraser), a name, and up to 4 voice clips (record or upload, ≥0.3 s, plays the first 2 s). No clips → Mok's meows.
 - New `cats.js`. New localStorage key `soiRider.cats.v1` `{pick, list:[{id,name,face}]}` (face = 256 px PNG dataURL). IndexedDB `soiRiderCats` / `voices`, keyed by cat id.
 - Free cat names: any text (Thai, emoji), up to 40 chars. Tap any cat's name (✏️) to rename it, the default cat included (new save field `mokName` in `soiRider.cats.v1`).
+- Repo made **public**: https://github.com/PainWorry/soi-rider (secret scan clean first).
 - Added `docs/submission.md`: copy/paste answers for the AI Arcade form (all within the character limits).
 - Shoulder cat is 3× the first size (54 px).
 - Title menu moved to the top of the screen and made smaller, so it no longer covers the rider and cat.
