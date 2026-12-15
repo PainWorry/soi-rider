@@ -4,7 +4,7 @@ import { isAddress, getAddress } from "viem";
 import { CHAIN_ID, CONTRACT, hmac, json, readBody } from "./_lib.js";
 
 const MAX_AGE_MS = 10 * 60 * 1000;
-const RUN_SECONDS = 60;
+const RUN_SECONDS = 180; // Rush Hour is the longest mode; speed is capped at 660 px/s in the game
 
 // Upper bounds that match the game's tuning (speed tops out near 660 px/s -> ~66 points/s of distance).
 export function plausible(score, coins, elapsedSec) {

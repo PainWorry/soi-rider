@@ -40,7 +40,8 @@ button.btn.sm{min-width:0;font-size:16px;min-height:46px;padding:8px 16px}
 <div id="title" class="panel on">
   <h1>SOI RIDER</h1>
   <p>60 seconds in a Bangkok soi. Swipe or tap left and right. Dodge taxis, tuk-tuks and potholes. Grab the coins.</p>
-  <button class="btn" id="start">Tap to ride</button>
+  <button class="btn" id="start">Quick Soi · 60 s</button>
+  <button class="btn alt" id="startRush">Rush Hour · 3 min</button>
   <p class="small" id="bestTxt"></p>
   <div class="row"><button class="btn alt sm" id="openShop">Skins</button><button class="btn alt sm" id="openBoard">Top 10</button></div>
 </div>
@@ -101,7 +102,9 @@ const save = loadSave();
 // ---------- Tuning tables ----------
 const W = 360;                    // logical width; height follows the screen
 const LANES = [90, 180, 270];
-const RUN_SECONDS = 60;
+const MODES = { quick: { len: 60, coinScale: 1 }, rush: { len: 180, coinScale: 3 } }; // rush: 3 coins = 1 SOI
+let mode = 'quick';
+const MAX_SPEED = 660;
 const MAX_COINS = 100;
 const BASE_SPEED = 330, SPEED_STEP = 55;          // px/s, added every 10 s
 const SCORE = { coin: 10, near: 50, finish: 500, perMeter: 1 };
@@ -299,13 +302,14 @@ $('closeBoard').addEventListener('click', backToTitle);
 $('toMenu').addEventListener('click', () => { g = null; backToTitle(); });
 getTicket();
 function startRun() {
-  g = newRun(); g.ticket = ticket; state = 'play'; showPanel(null); beep(440, 0.08, 'triangle', 0.05);
+  g = newRun(); g.ticket = ticket; Object.assign(g, MODES[mode]); state = 'play'; showPanel(null); beep(440, 0.08, 'triangle', 0.05);
   $('save').disabled = false; $('save').textContent = 'Save to KUB';
   setNote('saveNote', 'Saves your score and mints your coins as SOI.');
   getTicket();
 }
-$('start').addEventListener('click', startRun);
-$('again').addEventListener('click', startRun);
+$('start').addEventListener('click', () => { mode = 'quick'; startRun(); });
+$('startRush').addEventListener('click', () => { mode = 'rush'; startRun(); });
+$('again').addEventListener('click', () => startRun());
 $('bestTxt').textContent = save.best ? 'Best: ' + save.best : '';
 
 function endRun(finished) {
@@ -314,7 +318,7 @@ function endRun(finished) {
   const score = totalScore();
   const isBest = score > save.best;
   if (isBest) { save.best = score; writeSave(); }
-  lastRun = { ticket: g.ticket, score, coins: Math.min(g.coinCount, MAX_COINS) };
+  lastRun = { ticket: g.ticket, score, coins: Math.min(MAX_COINS, Math.floor(g.coinCount / g.coinScale)) };
   setTimeout(() => {
     state = 'result';
     $('resTitle').textContent = finished ? 'You made it! +' + SCORE.finish : 'Crashed!';
@@ -353,7 +357,7 @@ function spawnCoins() {
   const lanes = [0, 1, 2].filter(l => laneFreeAtTop(l, 220));
   if (!lanes.length) return;
   const lane = lanes[Math.floor(Math.random() * lanes.length)];
-  const n = Math.min(3 + Math.floor(Math.random() * 3), MAX_COINS - g.coinsSpawned);
+  const n = Math.min(3 + Math.floor(Math.random() * 3), MAX_COINS * g.coinScale - g.coinsSpawned);
   for (let i = 0; i < n; i++) g.coins.push({ lane, x: LANES[lane], y: -30 - i * 46, got: false });
   g.coinsSpawned += n;
 }
@@ -366,7 +370,7 @@ function update(dt) {
   if (g.over) return;
 
   g.t += dt;
-  g.speed = BASE_SPEED + SPEED_STEP * Math.floor(g.t / 10);
+  g.speed = Math.min(MAX_SPEED, BASE_SPEED + SPEED_STEP * Math.floor(g.t / 10));
   const v = g.speed * dt;
   g.dist += v; g.scroll = (g.scroll + v) % 80;
   g.x += (LANES[g.lane] - g.x) * Math.min(1, dt * 16);
@@ -402,7 +406,7 @@ function update(dt) {
   }
   g.coins = g.coins.filter(c => !c.got && c.y < H + 30);
 
-  if (g.t >= RUN_SECONDS) endRun(true);
+  if (g.t >= g.len) endRun(true);
 }
 
 // ---------- Drawing (procedural, original art) ----------
@@ -480,7 +484,7 @@ function drawRider(x, y, tilt, skin) {
 }
 function drawHUD() {
   const top = 14 + (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sat')) || 0);
-  const left = Math.max(0, RUN_SECONDS - g.t);
+  const left = Math.max(0, g.len - g.t);
   rr(10, top, 112, 40, 12, 'rgba(0,0,0,.5)');
   cx.fillStyle = '#fff'; cx.font = '800 24px system-ui,sans-serif'; cx.textBaseline = 'middle'; cx.textAlign = 'left';
   cx.fillText(String(totalScore()), 20, top + 21);
