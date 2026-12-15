@@ -1,6 +1,7 @@
 # Changelog
 
 ## Slice 6 – Cat buddy (2026-12-15)
+- Apple UI polish (`ui-apple.css?v=6`): Top 10 title stays on one line; skin buttons no longer wrap (Buy Rainbow fits); gray buttons have brighter blue text.
 - **Apple-style UI is now the default** (`ui-apple.css?v=5`; `?ui=old` shows the old look). Endless button is purple. Fixed: `label.btn` (Upload sound) had no box.
 - **Edit a saved cat:** tap ✏️ on a custom cat to change photo, crop/erase, name and voices; "🗑 Clear voices" button. Kuromi (built-in) still only renames.
 - **Voice cutter:** an uploaded sound opens a waveform with Start/End sliders (0.3–2 s), ▶ Play, ✂ Add clip; ✨ Auto split finds the loud parts and adds up to 4 clips (saved as WAV).

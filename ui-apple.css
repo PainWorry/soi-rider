@@ -32,3 +32,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",syste
 #catPreview{border-radius:16px}
 #startEndless{background:#bf5af2;color:#fff}
 label.btn{display:inline-flex;align-items:center;justify-content:center;padding:0 16px;cursor:pointer}
+/* Skins + Top 10 fit */
+.bTitle{font-size:24px;white-space:nowrap}
+.skinCol :is(button,label).btn{font-size:14px;white-space:nowrap;padding:0 10px}
+:is(button,label).btn.alt{color:#409cff}
