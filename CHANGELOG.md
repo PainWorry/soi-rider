@@ -1,6 +1,7 @@
 # Changelog
 
 ## Slice 6 – Cat buddy (2026-12-15)
+- **Name for Top 10 is now an in-game box** (`#nameAsk`: Save name / Skip, Enter and Esc work) instead of the browser's plain `prompt()`. Empty or Skip keeps the old name. Pause and end screens checked in Apple UI: no change needed.
 - Apple UI polish (`ui-apple.css?v=6`): Top 10 title stays on one line; skin buttons no longer wrap (Buy Rainbow fits); gray buttons have brighter blue text.
 - **Apple-style UI is now the default** (`ui-apple.css?v=5`; `?ui=old` shows the old look). Endless button is purple. Fixed: `label.btn` (Upload sound) had no box.
 - **Edit a saved cat:** tap ✏️ on a custom cat to change photo, crop/erase, name and voices; "🗑 Clear voices" button. Kuromi (built-in) still only renames.

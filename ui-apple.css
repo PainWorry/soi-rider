@@ -36,3 +36,4 @@ label.btn{display:inline-flex;align-items:center;justify-content:center;padding:
 .bTitle{font-size:24px;white-space:nowrap}
 .skinCol :is(button,label).btn{font-size:14px;white-space:nowrap;padding:0 10px}
 :is(button,label).btn.alt{color:#409cff}
+#nameIn{background:var(--a-fill2);color:#fff;outline:none}#nameIn:focus{box-shadow:0 0 0 3px var(--a-accent)}#nameAsk{-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
