@@ -1,6 +1,11 @@
 # Changelog
 
 ## Slice 6 – Cat buddy (2026-12-15)
+- **Fix: new cat played Kuromi's meows.** Saving while the voice cutter was open (no ✂ Add tapped) saved 0 clips. Save now keeps the selected part. Save note says when no voice is set.
+- **Cat voice volume:** 🔊 slider 50–400% per cat (new save field `list[].vol`, default 1, clamped 0.5–4). Used in game and in ▶ Play preview.
+- **Cat editor fits a phone:** cat grid hides while editing, photo sits next to Round crop/Reset, Start/End sliders side by side, short cutter buttons, card scrolls inside the screen.
+- **Share page fits a phone:** buttons no longer run off the right edge (`.btn` min-width 220 px removed there); darker, blurred background.
+- Kuromi rename uses the same in-game name box (no browser `prompt()`).
 - **Name for Top 10 is now an in-game box** (`#nameAsk`: Save name / Skip, Enter and Esc work) instead of the browser's plain `prompt()`. Empty or Skip keeps the old name. Pause and end screens checked in Apple UI: no change needed.
 - Apple UI polish (`ui-apple.css?v=6`): Top 10 title stays on one line; skin buttons no longer wrap (Buy Rainbow fits); gray buttons have brighter blue text.
 - **Apple-style UI is now the default** (`ui-apple.css?v=5`; `?ui=old` shows the old look). Endless button is purple. Fixed: `label.btn` (Upload sound) had no box.

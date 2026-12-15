@@ -14,7 +14,7 @@ function sanitize(s) {
   if (o.mokName === 'Mok') o.mokName = 'Kuromi'; // default cat renamed; custom names are kept
   if (s && typeof s === 'object' && Array.isArray(s.list)) {
     o.list = s.list.filter(c => c && typeof c.id === 'string' && typeof c.face === 'string' && c.face.startsWith('data:image/png'))
-      .map(c => ({ id: c.id, name: String(c.name || 'Cat').slice(0, 40), face: c.face }));
+      .map(c => ({ id: c.id, name: String(c.name || 'Cat').slice(0, 40), face: c.face, vol: Number.isFinite(c.vol) ? Math.max(0.5, Math.min(4, c.vol)) : 1 }));
   }
   if (s && (s.pick === 'mok' || o.list.some(c => c.id === s.pick))) o.pick = s.pick;
   return o;
@@ -104,6 +104,12 @@ async function loadVoices(id) {
   const out = (await Promise.all(srcs.map(b => decode(b).catch(() => null)))).filter(Boolean);
   buffers.set(id, out); return out;
 }
+function volOf(id) { const c = data.list.find(y => y.id === id); return c && c.vol ? c.vol : 1; }
+async function playAt(src, vol, b, e) {               // preview a buffer or blob at a volume
+  const a = ctx(); if (!a) return; const buf = src instanceof AudioBuffer ? src : await decode(src).catch(() => null); if (!buf) return;
+  const s = a.createBufferSource(), g = a.createGain(); s.buffer = buf; g.gain.value = Math.min(2.5, 0.9 * vol);
+  s.connect(g).connect(a.destination); s.start(0, b || 0, (e || MAX_LEN) - (b || 0));
+}
 function meow(kind) {
   if (muted()) return;
   const now = performance.now();
@@ -112,7 +118,7 @@ function meow(kind) {
   const list = buffers.get(data.pick); if (!list) { loadVoices(data.pick); return; }
   if (!list.length) return;
   const s = a.createBufferSource(), g = a.createGain();
-  s.buffer = list[(Math.random() * list.length) | 0]; g.gain.value = kind === 'crash' ? 0.9 : 0.25;
+  s.buffer = list[(Math.random() * list.length) | 0]; g.gain.value = Math.min(2.5, (kind === 'crash' ? 0.9 : 0.25) * volOf(data.pick));
   s.connect(g).connect(a.destination); s.start(0, 0, MAX_LEN);
 }
 
@@ -134,7 +140,7 @@ function renderGrid() {
     const im = document.createElement('img'); im.alt = c.name;
     im.src = c.builtin ? (faces.get('mok') ? faces.get('mok').toDataURL() : 'assets/cat-face.webp') : c.face;
     const n = document.createElement('span'); n.textContent = c.name + ' ✏️';
-    n.onclick = e => { e.stopPropagation(); if (!c.builtin) return editCat(c); const v = prompt('Cat name', c.name); if (v == null) return;
+    n.onclick = async e => { e.stopPropagation(); if (!c.builtin) return editCat(c); const v = window.SoiAskName ? await window.SoiAskName(c.name, { title: 'Rename your cat', ok: 'Save', skip: 'Cancel', hint: 'Max 40 letters.', max: 40 }) : prompt('Cat name', c.name); if (v == null) return;
       const t = v.trim().slice(0, 40); if (!t) return; if (c.builtin) data.mokName = t; else { const it = data.list.find(y => y.id === c.id); if (it) it.name = t; } store(); renderGrid(); };
     b.append(im, n);
     b.onclick = () => { data.pick = c.id; store(); loadVoices(c.id); renderGrid(); meow('crash'); };
@@ -180,6 +186,7 @@ function renderDraft() {
   if (!draft) return;
   $('catPreview').src = draft.face || ''; $('catPreview').hidden = !draft.face;
   $('catSave').textContent = draft.id ? 'Save changes' : 'Save cat'; $('catClearV').hidden = !draft.clips.length;
+  $('catVol').value = Math.round((draft.vol || 1) * 100); $('catVolTxt').textContent = $('catVol').value + '%';
   $('catClips').textContent = draft.clips.length ? `${draft.clips.length} / ${MAX_CLIPS} voice clips` : 'No voice clips: Kuromi\'s meows will be used.';
 }
 async function addClip(blob) {
@@ -270,10 +277,11 @@ async function pickFace(file) {
 }
 async function saveDraft() {
   if (!draft.face) return note('Pick a face photo first.');
+  if (cut && !draft.clips.length) { const [b, e] = range(); await addClip(wav(cut.buf, b, e)); } // cutter open, nothing added yet: keep the picked part
   if (draft.id) {                                // editing a saved cat: replace face, name and voices
     const it = data.list.find(y => y.id === draft.id); if (!it) return note('That cat is gone.');
     const old = { name: it.name, face: it.face }, id = draft.id;
-    it.name = ($('catName').value || '').trim().slice(0, 40) || it.name; it.face = draft.face;
+    it.name = ($('catName').value || '').trim().slice(0, 40) || it.name; it.face = draft.face; it.vol = draft.vol || 1;
     if (!store()) { Object.assign(it, old); return note('Storage is full. Delete a cat first.'); }
     try { if (draft.clips.length) await putClips(id, draft.clips); else await delClips(id); } catch (e) { note('Voice not saved.'); }
     faces.delete(id); buffers.delete(id); loadVoices(id);
@@ -282,15 +290,15 @@ async function saveDraft() {
   if (used() >= slots()) return note('All slots are full. Unlock a slot first.');
   const id = 'c' + Date.now().toString(36);
   const name = ($('catName').value || '').trim().slice(0, 40) || 'Cat ' + (data.list.length + 1);
-  data.list.push({ id, name, face: draft.face });
+  data.list.push({ id, name, face: draft.face, vol: draft.vol || 1 });
   if (!store()) { data.list.pop(); return note('Storage is full. Delete a cat first.'); }
   if (draft.clips.length) { try { await putClips(id, draft.clips); } catch (e) { note('Voice not saved; Kuromi\'s meows will be used.'); } }
   data.pick = id; store(); buffers.delete(id); loadVoices(id);
-  draft = null; $('catName').value = ''; renderDraft(); renderGrid(); note('Saved ' + name + '!');
+  const nc = draft.clips.length; draft = null; cut = null; $('vCut').hidden = true; $('catName').value = ''; renderDraft(); renderGrid(); note('Saved ' + name + '!' + (nc ? '' : ' No voice yet, so Kuromi\'s meows play.'));
 }
 async function editCat(c) {
   const clips = await getClips(c.id);
-  draft = { id: c.id, face: c.face, clips: clips.slice(0, MAX_CLIPS) };
+  draft = { id: c.id, face: c.face, clips: clips.slice(0, MAX_CLIPS), vol: c.vol || 1 };
   try { draft.src = await loadImg(c.face); } catch (e) {}
   $('catName').value = c.name; renderDraft(); note('Editing ' + c.name + ': change the photo, crop, erase or voices, then Save.');
   $('catAdd').scrollIntoView({ block: 'nearest' });
@@ -299,14 +307,16 @@ function open() { draft = null; cut = null; $('vCut').hidden = true; renderDraft
 
 function init(opts) {
   muted = opts.muted;
-  $('catAddBtn').onclick = () => { if (used() >= slots()) return buySlot(); draft = { face: null, clips: [] }; renderDraft(); note('Pick a face photo (JPG or PNG).'); };
+  $('catAddBtn').onclick = () => { if (used() >= slots()) return buySlot(); draft = { face: null, clips: [], vol: 1 }; renderDraft(); note('Pick a face photo (JPG or PNG).'); };
   $('catFace').onchange = e => pickFace(e.target.files[0]);
   $('catClearV').onclick = () => { if (draft) { draft.clips = []; renderDraft(); note('Voice clips removed (Save to keep this).'); } };
   $('catRound').onclick = roundCrop; $('catReset').onclick = () => { if (draft && draft.src) { draft.face = toCanvas(draft.src).toDataURL('image/png'); renderDraft(); } };
   $('catPreview').onpointerdown = eraseAt;
   $('catAudio').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) openCut(f); };
   $('vStart').oninput = () => fixRange('s'); $('vEnd').oninput = () => fixRange('e');
-  $('vPlay').onclick = () => { if (!cut) return; const a = ctx(), s = a.createBufferSource(); s.buffer = cut.buf; s.connect(a.destination); const [b, e] = range(); s.start(0, b, e - b); };
+  $('vPlay').onclick = () => { if (!cut) return; const a = ctx(), s = a.createBufferSource(); const [b, e] = range(); playAt(cut.buf, draft ? draft.vol || 1 : 1, b, e); };
+  $('catVol').oninput = () => { if (draft) draft.vol = $('catVol').value / 100; $('catVolTxt').textContent = $('catVol').value + '%'; };
+  $('catVol').onchange = () => { if (draft && draft.clips.length) playAt(draft.clips[0], draft.vol); else if (draft && cut) { const [b, e] = range(); playAt(cut.buf, draft.vol, b, e); } };
   $('vAdd').onclick = () => { if (!cut) return; const [b, e] = range(); addClip(wav(cut.buf, b, e)); };
   $('vAuto').onclick = autoSplit; $('vClose').onclick = () => { cut = null; $('vCut').hidden = true; };
   $('catRec').onclick = record;

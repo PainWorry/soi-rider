@@ -35,13 +35,30 @@ button.btn.sm{min-width:0;font-size:16px;min-height:46px;padding:8px 16px}
 #skinList{display:grid;gap:10px;width:100%}
 #boardList{margin:0;padding:0;list-style:none;text-align:left;font-size:16px;min-width:240px;display:flex;flex-direction:column;gap:6px}
 .catGrid{display:flex;gap:8px;margin:8px 0;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;padding-bottom:6px}.catGrid .catCell{flex:0 0 30%;scroll-snap-align:start}.catSlot{display:flex;flex-direction:column;align-items:center;justify-content:center;border:3px dashed rgba(255,255,255,.35)!important;color:#ffd23f;font-weight:800}.catCell{position:relative;background:rgba(255,255,255,.08);border:3px solid transparent;border-radius:14px;padding:6px;cursor:pointer;text-align:center;font-size:13px}.catCell.on{border-color:#ffd23f}.catCell img{width:100%;aspect-ratio:1;object-fit:contain}.catCell span{display:block;overflow-wrap:anywhere}.catDel{position:absolute;top:2px;right:2px;border:0;border-radius:50%;width:24px;height:24px;background:#c33;color:#fff;font-weight:800}#catAdd label{display:block;margin:6px 0}#catPreview{width:120px;height:120px;object-fit:contain;cursor:crosshair;border-radius:12px;background:repeating-conic-gradient(#444 0 25%,#666 0 50%) 0/16px 16px}#catName{font-size:16px;padding:6px;border-radius:8px;width:60%}
-#share{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.8);display:flex;align-items:center;justify-content:center;padding:12px}#share[hidden]{display:none}.shareBox{display:flex;flex-direction:column;gap:8px;align-items:center;max-width:420px;width:100%}#shareImg{width:100%;max-height:62vh;object-fit:contain;border-radius:14px;background:#222}.shareRow{display:flex;gap:8px;width:100%}.shareRow .btn{flex:1;min-height:44px;font-size:15px}#share .small{color:#fff}
+#share{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.8);display:flex;align-items:center;justify-content:center;padding:12px}#share[hidden]{display:none}.shareBox{display:flex;flex-direction:column;gap:8px;align-items:center;max-width:420px;width:100%}#shareImg{width:100%;max-height:62vh;object-fit:contain;border-radius:14px;background:#222}.shareRow{display:flex;gap:8px;width:100%}.shareRow .btn{flex:1 1 0;min-width:0;min-height:44px;font-size:15px;padding:8px 6px;white-space:nowrap}#share{background:rgba(10,10,14,.94);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}#share .small{color:#fff}
 .catGrid{scrollbar-width:thin;scrollbar-color:#ffd23f rgba(255,255,255,.08)}.catGrid::-webkit-scrollbar{height:8px}.catGrid::-webkit-scrollbar-track{background:rgba(255,255,255,.08);border-radius:8px}.catGrid::-webkit-scrollbar-thumb{background:linear-gradient(90deg,#ffd23f,#ff5c9f);border-radius:8px;border:1px solid #1b1a22}
 .skinRow{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.06);border-radius:14px;padding:6px 10px}.skinPv{width:56px;height:70px;flex:0 0 56px}.skinCol{display:flex;flex-direction:column;gap:6px;flex:1}
 .bTitle{animation:bPop 1.6s ease-in-out infinite}@keyframes bPop{50%{transform:scale(1.06)}}.bRow{display:flex;align-items:center;gap:10px;padding:7px 12px;border-radius:12px;background:rgba(255,255,255,.07);border:2px solid rgba(255,255,255,.12)}.bRank{min-width:34px;font-weight:800;text-align:center}.bWho{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bScore{font-size:18px}.b1{background:linear-gradient(90deg,#ffd23f55,#ff5c9f33);border-color:#ffd23f;font-size:18px;transform:scale(1.03)}.b2{border-color:#cfd6e4}.b3{border-color:#d98a4e}.b1 .bRank,.b2 .bRank,.b3 .bRank{font-size:22px}.bYou{font-size:11px;background:#ff5c9f;color:#fff;border-radius:8px;padding:1px 6px;margin-left:4px}
 #skinList,#boardList{max-height:52vh;overflow-y:auto;padding-right:6px;scrollbar-width:thin;scrollbar-color:#ff5c9f #1f1d25}#skinList::-webkit-scrollbar,#boardList::-webkit-scrollbar{width:8px}#skinList::-webkit-scrollbar-track,#boardList::-webkit-scrollbar-track{background:#1f1d25;border-radius:8px}#skinList::-webkit-scrollbar-thumb,#boardList::-webkit-scrollbar-thumb{background:linear-gradient(#ffd23f,#ff5c9f);border-radius:8px}.skinPv{width:44px;height:55px;flex-basis:44px}.skinRow{padding:4px 8px}#skinList .btn.sm{padding-top:6px;padding-bottom:6px}
-#vWave{width:100%;height:56px;background:rgba(0,0,0,.35);border-radius:10px;display:block}#vCut label{display:block}#vCut input[type=range]{width:100%;accent-color:#ff4fa3}</style>
-<script>if (!/[?&]ui=old\b/.test(location.search)) document.write('<link rel="stylesheet" href="ui-apple.css?v=7">'); // Apple-style UI is default; ?ui=old shows the old look</script>
+#vWave{width:100%;height:56px;background:rgba(0,0,0,.35);border-radius:10px;display:block}#vCut label{display:block}#vCut input[type=range]{width:100%;accent-color:#ff4fa3}
+/* cat editor: fit a phone screen */
+#cats{padding:10px}
+#cats .card{max-height:calc(100dvh - 20px);overflow-y:auto;box-sizing:border-box;max-width:100%;padding:14px 16px;gap:8px}
+#cats .card:has(#catAdd:not([hidden])) #catGrid{display:none}
+#catAdd{width:100%}
+#catAdd .btn.sm{min-height:38px;font-size:14px;padding:0 10px}
+#catAdd .row{gap:8px;justify-content:center}
+.faceRow{display:flex;gap:10px;align-items:center;justify-content:center;margin:4px 0}
+.faceRow #catPreview{width:92px;height:92px;flex:0 0 auto}
+.faceBtns{display:flex;flex-direction:column;gap:6px;align-items:stretch;max-width:150px}
+.faceBtns .small{margin:0;font-size:12px}
+#vWave{height:40px}
+.vSl{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.vBtns{display:grid;grid-template-columns:1fr 1fr 1fr 44px;gap:6px;margin-top:4px}
+.vBtns .btn.sm{padding:0 4px}
+#catAdd label.btn{display:inline-flex;align-items:center;margin:0}.volRow{display:block;margin:4px 0}.volRow input{width:100%;accent-color:#ff4fa3}
+</style>
+<script>if (!/[?&]ui=old\b/.test(location.search)) document.write('<link rel="stylesheet" href="ui-apple.css?v=8">'); // Apple-style UI is default; ?ui=old shows the old look</script>
 </head>
 <body>
 <div id="wrap"><canvas id="game"></canvas></div>
@@ -85,15 +102,15 @@ button.btn.sm{min-width:0;font-size:16px;min-height:46px;padding:8px 16px}
     <button class="btn alt sm" id="catAddBtn">+ Add cat</button>
     <div id="catAdd" hidden>
       <label>Face photo (JPG or PNG) <input type="file" id="catFace" accept="image/*"></label>
-      <img id="catPreview" alt="New cat face" title="Tap the background to erase it">
-      <div class="row"><button class="btn alt sm" id="catRound" type="button">⭕ Round crop</button><button class="btn alt sm" id="catReset" type="button">↺ Reset</button></div>
-      <p class="small">Tip: tap the background on the picture to erase it.</p>
+      <div class="faceRow"><img id="catPreview" alt="New cat face" title="Tap the background to erase it">
+        <div class="faceBtns"><button class="btn alt sm" id="catRound" type="button">⭕ Round crop</button><button class="btn alt sm" id="catReset" type="button">↺ Reset</button><p class="small">Tap the picture's background to erase it.</p></div></div>
       <label>Name <input id="catName" maxlength="40" placeholder="Cat name"></label>
       <p class="small"><span id="catClips"></span> <button class="btn alt sm" id="catClearV" type="button" hidden>🗑 Clear voices</button></p>
+      <label class="small volRow">🔊 Voice volume <b id="catVolTxt">100%</b><input type="range" id="catVol" min="50" max="400" step="10" value="100"></label>
       <div class="row"><button class="btn alt sm" id="catRec">🎙 Record</button><label class="btn alt sm">Upload sound<input type="file" id="catAudio" accept="audio/*" hidden></label></div>
       <div id="vCut" hidden><canvas id="vWave" width="280" height="56"></canvas><div class="small" id="vInfo"></div>
-        <label class="small">Start <input type="range" id="vStart" min="0"></label><label class="small">End <input type="range" id="vEnd" min="0"></label>
-        <div class="row"><button class="btn alt sm" id="vPlay" type="button">▶ Play</button><button class="btn alt sm" id="vAdd" type="button">✂ Add clip</button><button class="btn alt sm" id="vAuto" type="button">✨ Auto split</button><button class="btn alt sm" id="vClose" type="button">✕</button></div></div>
+        <div class="vSl"><label class="small">Start <input type="range" id="vStart" min="0"></label><label class="small">End <input type="range" id="vEnd" min="0"></label></div>
+        <div class="vBtns"><button class="btn alt sm" id="vPlay" type="button">▶ Play</button><button class="btn alt sm" id="vAdd" type="button">✂ Add</button><button class="btn alt sm" id="vAuto" type="button">✨ Auto</button><button class="btn alt sm" id="vClose" type="button" aria-label="Close cutter">✕</button></div></div>
       <div class="row"><button class="btn sm" id="catSave">Save cat</button><button class="btn alt sm" id="catCancel">Cancel</button></div>
     </div>
     <p class="small" id="catNote"></p>
@@ -101,7 +118,7 @@ button.btn.sm{min-width:0;font-size:16px;min-height:46px;padding:8px 16px}
   </div>
 </div>
 
-<div id="nameAsk" class="panel" style="z-index:3;background:rgba(0,0,0,.55)"><div class="card"><h2>Your name for the Top 10</h2><input id="nameIn" maxlength="16" placeholder="Max 16 letters" autocomplete="off" style="font:inherit;font-size:18px;padding:12px 14px;border-radius:12px;border:0;width:100%;box-sizing:border-box"><button class="btn" id="nameOk">Save name</button><button class="btn alt" id="nameSkip">Skip</button><p class="small">Leave empty to skip. Shown next to your score.</p></div></div>
+<div id="nameAsk" class="panel" style="z-index:3;background:rgba(0,0,0,.55)"><div class="card"><h2 id="nameT">Your name for the Top 10</h2><input id="nameIn" maxlength="16" placeholder="Max 16 letters" autocomplete="off" style="font:inherit;font-size:18px;padding:12px 14px;border-radius:12px;border:0;width:100%;box-sizing:border-box"><button class="btn" id="nameOk">Save name</button><button class="btn alt" id="nameSkip">Skip</button><p class="small" id="nameH">Leave empty to skip. Shown next to your score.</p></div></div>
 
 <div id="result" class="panel">
   <div class="card">
@@ -119,7 +136,7 @@ button.btn.sm{min-width:0;font-size:16px;min-height:46px;padding:8px 16px}
   </div>
 </div>
 
-<script src="cats.js"></script>
+<script src="cats.js?v=5"></script>
 <script src="share.js"></script>
 <script>
 (() => {
@@ -260,9 +277,14 @@ function getTicket() {
 }
 function setNote(id, html) { $(id).innerHTML = html; }
 const link = (url, text) => `<a href="${url}" target="_blank" rel="noopener">${text}</a>`;
-function askName(def) {
+function askName(def, o = {}) {
   return new Promise(res => {
     const p = $('nameAsk'), inp = $('nameIn');
+    $('nameT').textContent = o.title || 'Your name for the Top 10';
+    $('nameOk').textContent = o.ok || 'Save name';
+    $('nameSkip').textContent = o.skip || 'Skip';
+    $('nameH').textContent = o.hint || 'Leave empty to skip. Shown next to your score.';
+    inp.maxLength = o.max || 16;
     inp.value = def || ''; p.classList.add('on'); setTimeout(() => inp.focus(), 50);
     const done = v => { p.classList.remove('on'); $('nameOk').onclick = $('nameSkip').onclick = inp.onkeydown = null; res(v); };
     $('nameOk').onclick = () => done(inp.value.trim() ? inp.value : null);
@@ -270,6 +292,7 @@ function askName(def) {
     inp.onkeydown = e => { if (e.key === 'Enter') $('nameOk').click(); if (e.key === 'Escape') done(null); };
   });
 }
+window.SoiAskName = askName;
 async function doSave() {
   if (!lastRun || !lastRun.ticket) return setNote('saveNote', 'This run cannot be saved (the server was offline when it started). Play again.');
   const nm = await askName(save.name);
