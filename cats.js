@@ -2,15 +2,16 @@
 (() => {
 'use strict';
 const KEY = 'soiRider.cats.v1';               // { pick, list: [{ id, name, face (PNG dataURL) }] }
-const DEFAULT = { id: 'mok', name: 'Mok', builtin: true };
+const DEFAULT = { id: 'mok', name: 'Kuromi', builtin: true };
 const MEOWS = ['assets/meow1.mp3', 'assets/meow2.mp3', 'assets/meow3.mp3', 'assets/meow4.mp3'];
 const MAX_CLIPS = 4, MIN_LEN = 0.3, MAX_LEN = 2;
 
 function sanitize(s) {
-  const o = { pick: 'mok', list: [], mokName: 'Mok', paid: 0, txs: [] };
+  const o = { pick: 'mok', list: [], mokName: 'Kuromi', paid: 0, txs: [] };
   if (s && Number.isInteger(s.paid)) o.paid = Math.max(0, Math.min(10000, s.paid));
   if (s && Array.isArray(s.txs)) o.txs = s.txs.filter(h => typeof h === 'string' && /^0x[0-9a-f]{64}$/i.test(h)).slice(-200);
   if (s && typeof s.mokName === 'string' && s.mokName.trim()) o.mokName = s.mokName.trim().slice(0, 40);
+  if (o.mokName === 'Mok') o.mokName = 'Kuromi'; // default cat renamed; custom names are kept
   if (s && typeof s === 'object' && Array.isArray(s.list)) {
     o.list = s.list.filter(c => c && typeof c.id === 'string' && typeof c.face === 'string' && c.face.startsWith('data:image/png'))
       .map(c => ({ id: c.id, name: String(c.name || 'Cat').slice(0, 40), face: c.face }));
@@ -29,6 +30,31 @@ function toCanvas(img) {
   const w = img.naturalWidth * k, h = img.naturalHeight * k;
   c.getContext('2d').drawImage(img, (256 - w) / 2, (256 - h) / 2, w, h);
   return c;
+}
+// Round crop: fill a circle from the photo center (cover fit), outside becomes see-through.
+function roundCrop() {
+  if (!draft || !draft.src) return note('Pick a photo first.');
+  const img = draft.src, c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d');
+  const k = Math.max(256 / img.naturalWidth, 256 / img.naturalHeight), w = img.naturalWidth * k, h = img.naturalHeight * k;
+  x.beginPath(); x.arc(128, 128, 126, 0, 7); x.clip(); x.drawImage(img, (256 - w) / 2, (256 - h) / 2, w, h);
+  draft.face = c.toDataURL('image/png'); renderDraft(); note('Round crop done. Save when ready.');
+}
+// Manual background erase: tap a spot, similar colors connected to it become see-through.
+async function eraseAt(e) {
+  if (!draft || !draft.face) return;
+  const r = e.currentTarget.getBoundingClientRect(), s = Math.min(r.width, r.height);
+  const px = Math.floor((e.clientX - r.left - (r.width - s) / 2) / s * 256), py = Math.floor((e.clientY - r.top - (r.height - s) / 2) / s * 256);
+  if (px < 0 || py < 0 || px > 255 || py > 255) return;
+  const c = toCanvas(await loadImg(draft.face)), x = c.getContext('2d'), im = x.getImageData(0, 0, 256, 256), d = im.data;
+  const o0 = (py * 256 + px) * 4; if (d[o0 + 3] === 0) return;
+  const R = d[o0], G = d[o0 + 1], B = d[o0 + 2], TOL = 48 * 48 * 3, seen = new Uint8Array(65536), st = [py * 256 + px];
+  while (st.length) {
+    const p = st.pop(); if (seen[p]) continue; seen[p] = 1; const o = p * 4;
+    if (d[o + 3] === 0 || (d[o] - R) ** 2 + (d[o + 1] - G) ** 2 + (d[o + 2] - B) ** 2 > TOL) continue;
+    d[o + 3] = 0; const qx = p % 256, qy = (p / 256) | 0;
+    if (qx > 0) st.push(p - 1); if (qx < 255) st.push(p + 1); if (qy > 0) st.push(p - 256); if (qy < 255) st.push(p + 256);
+  }
+  x.putImageData(im, 0, 0); draft.face = c.toDataURL('image/png'); renderDraft(); note('Erased. Tap more spots, or ↺ Reset.');
 }
 // Default face has a white background: flood-fill near-white from the edges to see-through.
 function clearWhite(c) {
@@ -108,7 +134,7 @@ function renderGrid() {
     const im = document.createElement('img'); im.alt = c.name;
     im.src = c.builtin ? (faces.get('mok') ? faces.get('mok').toDataURL() : 'assets/cat-face.webp') : c.face;
     const n = document.createElement('span'); n.textContent = c.name + ' ✏️';
-    n.onclick = e => { e.stopPropagation(); const v = prompt('Cat name', c.name); if (v == null) return;
+    n.onclick = e => { e.stopPropagation(); if (!c.builtin) return editCat(c); const v = prompt('Cat name', c.name); if (v == null) return;
       const t = v.trim().slice(0, 40); if (!t) return; if (c.builtin) data.mokName = t; else { const it = data.list.find(y => y.id === c.id); if (it) it.name = t; } store(); renderGrid(); };
     b.append(im, n);
     b.onclick = () => { data.pick = c.id; store(); loadVoices(c.id); renderGrid(); meow('crash'); };
@@ -152,8 +178,9 @@ function renderDraft() {
   $('catAdd').hidden = !draft; $('catAddBtn').hidden = !!draft;
   $('catAddBtn').textContent = used() < slots() ? '+ Add cat' : '🔒 Unlock a slot (' + nextPrice() + ' KUB)';
   if (!draft) return;
-  $('catPreview').src = draft.face || '';
-  $('catClips').textContent = draft.clips.length ? `${draft.clips.length} / ${MAX_CLIPS} voice clips` : 'No voice clips: Mok\'s meows will be used.';
+  $('catPreview').src = draft.face || ''; $('catPreview').hidden = !draft.face;
+  $('catSave').textContent = draft.id ? 'Save changes' : 'Save cat'; $('catClearV').hidden = !draft.clips.length;
+  $('catClips').textContent = draft.clips.length ? `${draft.clips.length} / ${MAX_CLIPS} voice clips` : 'No voice clips: Kuromi\'s meows will be used.';
 }
 async function addClip(blob) {
   if (draft.clips.length >= MAX_CLIPS) return note('Max 4 clips.');
@@ -164,6 +191,60 @@ async function addClip(blob) {
     note(b.duration > MAX_LEN ? 'Added. Only the first 2 s will play.' : 'Clip added.');
     renderDraft();
   } catch (e) { note('Could not read that audio file.'); }
+}
+// ---------- voice cutter: one file -> several clips ----------
+let cut = null;                                  // { buf: AudioBuffer }
+async function openCut(file) {
+  if (!draft) return;
+  try { const buf = await decode(file); if (buf.duration < MIN_LEN) return note('Too short. Clips must be at least 0.3 s.');
+    cut = { buf }; const ms = Math.floor(buf.duration * 1000);
+    for (const id of ['vStart', 'vEnd']) { $(id).max = ms; $(id).step = 10; }
+    $('vStart').value = 0; $('vEnd').value = Math.min(ms, MAX_LEN * 1000); $('vCut').hidden = false; drawWave();
+    note('Move the sliders to pick a part (max 2 s), then ✂ Add clip. Or ✨ Auto split finds the loud parts.');
+  } catch (e) { note('Could not read that audio file.'); }
+}
+function range() { return [+$('vStart').value / 1000, +$('vEnd').value / 1000]; }
+function fixRange(which) {
+  const s = $('vStart'), e = $('vEnd'), max = +s.max; let a = +s.value, b = +e.value;
+  if (which === 's') { if (b - a < MIN_LEN * 1000) b = Math.min(max, a + MIN_LEN * 1000); if (b - a > MAX_LEN * 1000) b = a + MAX_LEN * 1000; if (b - a < MIN_LEN * 1000) a = b - MIN_LEN * 1000; }
+  else { if (b - a < MIN_LEN * 1000) a = Math.max(0, b - MIN_LEN * 1000); if (b - a > MAX_LEN * 1000) a = b - MAX_LEN * 1000; if (b - a < MIN_LEN * 1000) b = a + MIN_LEN * 1000; }
+  s.value = a; e.value = b; drawWave();
+}
+function drawWave() {
+  const c = $('vWave'), x = c.getContext('2d'), W = c.width, H = c.height, d = cut.buf.getChannelData(0), step = Math.max(1, Math.floor(d.length / W));
+  x.clearRect(0, 0, W, H); const [b, e] = range(), dur = cut.buf.duration;
+  x.fillStyle = 'rgba(255,214,10,.3)'; x.fillRect(b / dur * W, 0, (e - b) / dur * W, H);
+  x.fillStyle = '#ff4fa3';
+  for (let i = 0; i < W; i++) { let m = 0; for (let j = i * step; j < (i + 1) * step && j < d.length; j++) m = Math.max(m, Math.abs(d[j])); const h = Math.max(1, m * H); x.fillRect(i, (H - h) / 2, 1, h); }
+  $('vInfo').textContent = b.toFixed(2) + ' s → ' + e.toFixed(2) + ' s (' + (e - b).toFixed(2) + ' s)';
+}
+// Cut [b, e] seconds out of a buffer as a mono 16-bit WAV blob.
+function wav(buf, b, e) {
+  const sr = buf.sampleRate, s0 = Math.floor(b * sr), n = Math.max(1, Math.floor((e - b) * sr)), ch = buf.numberOfChannels;
+  const out = new DataView(new ArrayBuffer(44 + n * 2)), str = (o, t) => { for (let i = 0; i < t.length; i++) out.setUint8(o + i, t.charCodeAt(i)); };
+  str(0, 'RIFF'); out.setUint32(4, 36 + n * 2, true); str(8, 'WAVEfmt '); out.setUint32(16, 16, true); out.setUint16(20, 1, true); out.setUint16(22, 1, true);
+  out.setUint32(24, sr, true); out.setUint32(28, sr * 2, true); out.setUint16(32, 2, true); out.setUint16(34, 16, true); str(36, 'data'); out.setUint32(40, n * 2, true);
+  const chans = []; for (let c = 0; c < ch; c++) chans.push(buf.getChannelData(c));
+  for (let i = 0; i < n; i++) { let v = 0; for (const c of chans) v += c[s0 + i] || 0; v = Math.max(-1, Math.min(1, v / ch)); out.setInt16(44 + i * 2, v * 32767, true); }
+  return new Blob([out], { type: 'audio/wav' });
+}
+// Auto split: find loud parts (20 ms energy windows), keep the loudest ones as clips.
+async function autoSplit() {
+  if (!cut) return; const buf = cut.buf, d = buf.getChannelData(0), sr = buf.sampleRate, win = Math.floor(sr * 0.02), rms = [];
+  for (let i = 0; i + win <= d.length; i += win) { let s = 0; for (let j = i; j < i + win; j++) s += d[j] * d[j]; rms.push(Math.sqrt(s / win)); }
+  const peak = Math.max(...rms, 0); if (peak < 0.01) return note('No loud sound found.');
+  const thr = Math.max(0.01, peak * 0.25), segs = []; let st = -1, gap = 0;
+  rms.forEach((v, i) => { if (v >= thr) { if (st < 0) st = i; gap = 0; } else if (st >= 0 && ++gap > 8) { segs.push([st, i - gap + 1]); st = -1; gap = 0; } });
+  if (st >= 0) segs.push([st, rms.length]);
+  const pad = 0.05, found = segs.map(([a, z]) => { let b = Math.max(0, a * 0.02 - pad), e = Math.min(buf.duration, z * 0.02 + pad);
+      if (e - b < MIN_LEN) { const m = (b + e) / 2; b = Math.max(0, m - MIN_LEN / 2); e = Math.min(buf.duration, b + MIN_LEN); }
+      if (e - b > MAX_LEN) e = b + MAX_LEN; let loud = 0; for (let k = a; k < z; k++) loud = Math.max(loud, rms[k]); return { b, e, loud }; })
+    .filter(x => x.e - x.b >= MIN_LEN - 0.001);
+  const room = MAX_CLIPS - draft.clips.length; if (room <= 0) return note('Max 4 clips.');
+  const pick = found.sort((p, q) => q.loud - p.loud).slice(0, room).sort((p, q) => p.b - q.b);
+  if (!pick.length) return note('No loud sound found.');
+  for (const p of pick) draft.clips.push(wav(buf, p.b, p.e));
+  renderDraft(); note('Auto split: added ' + pick.length + ' clip(s) from the loudest parts.');
 }
 let rec = null;
 async function record() {
@@ -180,33 +261,57 @@ async function record() {
 }
 async function pickFace(file) {
   if (!file) return;
-  if (file.type !== 'image/png') return note('Please pick a PNG with a see-through background.');
+  if (!/^image\//.test(file.type)) return note('Please pick an image (JPG or PNG).');
   try {
     const url = URL.createObjectURL(file), img = await loadImg(url); URL.revokeObjectURL(url);
-    draft.face = toCanvas(img).toDataURL('image/png'); note('Face ready. Add voice clips (optional), then Save.'); renderDraft();
+    draft.src = img; draft.face = toCanvas(img).toDataURL('image/png');
+    note(file.type === 'image/png' ? 'Face ready. Add voice clips (optional), then Save.' : 'Photo loaded. Tap ⭕ Round crop, or tap the background on the picture to erase it.'); renderDraft();
   } catch (e) { note('Could not read that image.'); }
 }
 async function saveDraft() {
-  if (!draft.face) return note('Pick a PNG face first.');
+  if (!draft.face) return note('Pick a face photo first.');
+  if (draft.id) {                                // editing a saved cat: replace face, name and voices
+    const it = data.list.find(y => y.id === draft.id); if (!it) return note('That cat is gone.');
+    const old = { name: it.name, face: it.face }, id = draft.id;
+    it.name = ($('catName').value || '').trim().slice(0, 40) || it.name; it.face = draft.face;
+    if (!store()) { Object.assign(it, old); return note('Storage is full. Delete a cat first.'); }
+    try { if (draft.clips.length) await putClips(id, draft.clips); else await delClips(id); } catch (e) { note('Voice not saved.'); }
+    faces.delete(id); buffers.delete(id); loadVoices(id);
+    draft = null; cut = null; $('vCut').hidden = true; $('catName').value = ''; renderDraft(); renderGrid(); return note('Saved ' + it.name + '!');
+  }
   if (used() >= slots()) return note('All slots are full. Unlock a slot first.');
   const id = 'c' + Date.now().toString(36);
   const name = ($('catName').value || '').trim().slice(0, 40) || 'Cat ' + (data.list.length + 1);
   data.list.push({ id, name, face: draft.face });
   if (!store()) { data.list.pop(); return note('Storage is full. Delete a cat first.'); }
-  if (draft.clips.length) { try { await putClips(id, draft.clips); } catch (e) { note('Voice not saved; Mok\'s meows will be used.'); } }
+  if (draft.clips.length) { try { await putClips(id, draft.clips); } catch (e) { note('Voice not saved; Kuromi\'s meows will be used.'); } }
   data.pick = id; store(); buffers.delete(id); loadVoices(id);
   draft = null; $('catName').value = ''; renderDraft(); renderGrid(); note('Saved ' + name + '!');
 }
-function open() { draft = null; renderDraft(); renderGrid(); note('Tap a cat to ride with it.'); }
+async function editCat(c) {
+  const clips = await getClips(c.id);
+  draft = { id: c.id, face: c.face, clips: clips.slice(0, MAX_CLIPS) };
+  try { draft.src = await loadImg(c.face); } catch (e) {}
+  $('catName').value = c.name; renderDraft(); note('Editing ' + c.name + ': change the photo, crop, erase or voices, then Save.');
+  $('catAdd').scrollIntoView({ block: 'nearest' });
+}
+function open() { draft = null; cut = null; $('vCut').hidden = true; renderDraft(); renderGrid(); note('Tap a cat to ride with it.'); }
 
 function init(opts) {
   muted = opts.muted;
-  $('catAddBtn').onclick = () => { if (used() >= slots()) return buySlot(); draft = { face: null, clips: [] }; renderDraft(); note('Pick a PNG face with a see-through background.'); };
+  $('catAddBtn').onclick = () => { if (used() >= slots()) return buySlot(); draft = { face: null, clips: [] }; renderDraft(); note('Pick a face photo (JPG or PNG).'); };
   $('catFace').onchange = e => pickFace(e.target.files[0]);
-  $('catAudio').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) addClip(f); };
+  $('catClearV').onclick = () => { if (draft) { draft.clips = []; renderDraft(); note('Voice clips removed (Save to keep this).'); } };
+  $('catRound').onclick = roundCrop; $('catReset').onclick = () => { if (draft && draft.src) { draft.face = toCanvas(draft.src).toDataURL('image/png'); renderDraft(); } };
+  $('catPreview').onpointerdown = eraseAt;
+  $('catAudio').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) openCut(f); };
+  $('vStart').oninput = () => fixRange('s'); $('vEnd').oninput = () => fixRange('e');
+  $('vPlay').onclick = () => { if (!cut) return; const a = ctx(), s = a.createBufferSource(); s.buffer = cut.buf; s.connect(a.destination); const [b, e] = range(); s.start(0, b, e - b); };
+  $('vAdd').onclick = () => { if (!cut) return; const [b, e] = range(); addClip(wav(cut.buf, b, e)); };
+  $('vAuto').onclick = autoSplit; $('vClose').onclick = () => { cut = null; $('vCut').hidden = true; };
   $('catRec').onclick = record;
   $('catSave').onclick = saveDraft;
-  $('catCancel').onclick = () => { if (rec) rec.stop(); draft = null; renderDraft(); note(''); };
+  $('catCancel').onclick = () => { if (rec) rec.stop(); draft = null; cut = null; $('vCut').hidden = true; renderDraft(); note(''); };
   // Audio may only start after a tap: preload meows on the first one.
   window.addEventListener('pointerdown', () => { ctx(); loadVoices(data.pick); }, { once: true });
 }

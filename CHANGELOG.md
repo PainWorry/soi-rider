@@ -1,6 +1,11 @@
 # Changelog
 
 ## Slice 6 – Cat buddy (2026-12-15)
+- **Apple-style UI is now the default** (`ui-apple.css?v=5`; `?ui=old` shows the old look). Endless button is purple. Fixed: `label.btn` (Upload sound) had no box.
+- **Edit a saved cat:** tap ✏️ on a custom cat to change photo, crop/erase, name and voices; "🗑 Clear voices" button. Kuromi (built-in) still only renames.
+- **Voice cutter:** an uploaded sound opens a waveform with Start/End sliders (0.3–2 s), ▶ Play, ✂ Add clip; ✨ Auto split finds the loud parts and adds up to 4 clips (saved as WAV).
+- **Cat photo:** JPG or PNG accepted; ⭕ Round crop; tap the background on the preview to erase it (flood fill); ↺ Reset.
+- Default cat renamed **Mok → Kuromi** (saves that still have "Mok" are renamed; custom names kept).
 - Pitch: removed "(coins capped)" from the Endless line.
 - Pitch: Endless mode on slide 2; Solana line reworded as an optional cross-chain score receipt.
 - New **Endless · ∞** mode (mode id `endless`): no timer, ride until you crash. HUD shows ∞. Coins still capped at 100 per run (contract also caps 100/run, 500/day). Server claim window widened: `RUN_SECONDS` 1800, `MAX_AGE_MS` 35 min, so long runs can be saved; score limits still scale with real time played.
